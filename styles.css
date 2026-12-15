@@ -764,3 +764,11 @@ body.cart-open .bean, body:has(.menu.is-open) .bean, body.cart-open .bean-say, b
 .subs__list li::before { content: "✓"; position: absolute; left: 0; top: .55rem; color: #9DBF7A; }
 .subs__foot { margin: 1rem 0 1.4rem; font: 400 .78rem/1.4 var(--f-mono); letter-spacing: .08em; color: var(--ink-faint); }
 .subs__btn { margin-top: auto; width: 100%; }
+
+/* Menú de escritorio con «Suscripciones»: en pantallas medianas se aprieta un poco para no chocar con el logo */
+@media (min-width: 900px) and (max-width: 1099px) {
+  .nav__brand { flex-shrink: 0; }
+  .nav__links { gap: clamp(.8rem, 1.6vw, 1.2rem); }
+  .nav__links a { letter-spacing: .12em; }
+  .nav__stack small { letter-spacing: .1em; }
+}
