@@ -703,7 +703,7 @@
   window.addEventListener("hashchange", () => { const ch = chapterFor(location.hash); if (ch) setChapter(ch, true); });
 
   /* ---------- Sección activa en la navegación (desktop + panel) ---------- */
-  const NAV_IDS = ["nosotros", "aprende", "misiones", "cafe", "contacto"]; // mismo orden que en la página
+  const NAV_IDS = ["nosotros", "aprende", "misiones", "cafe", "suscripciones", "contacto"]; // mismo orden que en la página
   const navLinks = $$("[data-nav]");
   let activeId = "";
   function setActive(id) {

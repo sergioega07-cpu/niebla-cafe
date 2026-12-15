@@ -751,3 +751,16 @@ body.cart-open .bean, body:has(.menu.is-open) .bean, body.cart-open .bean-say, b
 }
 .footer__panel { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-top: .5rem; border-radius: 50%; color: currentColor; opacity: .4; transition: opacity .2s; }
 .footer__panel:hover, .footer__panel:focus-visible { opacity: .9; }
+
+/* ---------- Suscripciones ---------- */
+.subs__grid { display: grid; gap: 1.6rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); align-items: stretch; }
+.subs__plan { display: flex; flex-direction: column; padding: 1.8rem 1.6rem 1.6rem; background: linear-gradient(180deg, rgba(14, 10, 8, .92), rgba(6, 5, 4, .95)); }
+.subs__title { font-size: clamp(1.35rem, 2vw, 1.6rem); color: var(--parchment); }
+.subs__price { margin: 1rem 0 .9rem; font-family: var(--f-title); font-size: clamp(2rem, 3vw, 2.4rem); line-height: 1; color: #F2E7CF; }
+.subs__price small { font: 400 .8rem/1 var(--f-mono); letter-spacing: .12em; color: var(--ink-faint); }
+.subs__desc { margin: 0; color: var(--ink-soft); line-height: 1.6; }
+.subs__list { list-style: none; margin: 1.3rem 0 0; padding: 1.1rem 0 0; border-top: 1px solid var(--line); }
+.subs__list li { position: relative; padding: .55rem 0 .55rem 1.6rem; border-bottom: 1px solid rgba(216, 199, 161, .07); color: var(--ink); }
+.subs__list li::before { content: "✓"; position: absolute; left: 0; top: .55rem; color: #9DBF7A; }
+.subs__foot { margin: 1rem 0 1.4rem; font: 400 .78rem/1.4 var(--f-mono); letter-spacing: .08em; color: var(--ink-faint); }
+.subs__btn { margin-top: auto; width: 100%; }
