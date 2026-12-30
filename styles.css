@@ -1031,13 +1031,15 @@ html.deck-open, body.deck-open { overflow: hidden; overscroll-behavior: none; }
   opacity: 0; pointer-events: none; background: transparent;
   -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 2%, #000 62%, rgba(0,0,0,.55) 77%, transparent 94%);
   mask-image: linear-gradient(180deg, transparent 0%, #000 2%, #000 62%, rgba(0,0,0,.55) 77%, transparent 94%);
-  transition: opacity .28s linear;
+  transition: opacity var(--witch-fade, .7s) ease-in-out;
 }
 .mystic__video.is-visible { opacity: 1; }
+.mystic__video.is-front { z-index: 2; }
+.mystic__video.is-back { z-index: 1; }
 .mystic[open] .mystic__video { animation: mystic-breathe 12s ease-in-out infinite alternate; }
 .mystic[open].is-retrying .mystic__video { animation: mystic-witch-glow 1.5s ease-in-out both; }
 
-.mystic__glow { position: absolute; pointer-events: none; width: 28%; height: 65%; top: 5%; mix-blend-mode: screen; }
+.mystic__glow { position: absolute; z-index: 3; pointer-events: none; width: 28%; height: 65%; top: 5%; mix-blend-mode: screen; }
 .mystic__glow--left { left: -7%; background: radial-gradient(ellipse at 45% 45%, rgba(255,169,65,.30), rgba(255,140,40,.10) 42%, transparent 70%); }
 .mystic__glow--right { right: -8%; top: 15%; background: radial-gradient(ellipse at 55% 48%, rgba(255,169,65,.30), rgba(255,140,40,.10) 42%, transparent 70%); }
 .mystic[open] .mystic__glow--left { animation: mystic-candlelight 3.7s ease-in-out infinite; }
