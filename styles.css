@@ -1024,6 +1024,19 @@ html.deck-open, body.deck-open { overflow: hidden; overscroll-behavior: none; }
   from { transform: translate3d(0,0,0) scale(1); }
   to { transform: translate3d(-3px,3px,0) scale(1.015); }
 }
+/* Loop permanente de la bruja y el cuervo: dos videos alternados sobre la ilustración (poster y respaldo) */
+.mystic__video {
+  position: absolute; inset: 0; display: block; width: 100%; max-width: none; height: 100%;
+  object-fit: cover; object-position: 60% 0%; transform-origin: 60% 0%;
+  opacity: 0; pointer-events: none; background: transparent;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 2%, #000 62%, rgba(0,0,0,.55) 77%, transparent 94%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 2%, #000 62%, rgba(0,0,0,.55) 77%, transparent 94%);
+  transition: opacity .28s linear;
+}
+.mystic__video.is-visible { opacity: 1; }
+.mystic[open] .mystic__video { animation: mystic-breathe 12s ease-in-out infinite alternate; }
+.mystic[open].is-retrying .mystic__video { animation: mystic-witch-glow 1.5s ease-in-out both; }
+
 .mystic__glow { position: absolute; pointer-events: none; width: 28%; height: 65%; top: 5%; mix-blend-mode: screen; }
 .mystic__glow--left { left: -7%; background: radial-gradient(ellipse at 45% 45%, rgba(255,169,65,.30), rgba(255,140,40,.10) 42%, transparent 70%); }
 .mystic__glow--right { right: -8%; top: 15%; background: radial-gradient(ellipse at 55% 48%, rgba(255,169,65,.30), rgba(255,140,40,.10) 42%, transparent 70%); }
@@ -1266,7 +1279,7 @@ span.deck-card__retry:first-child { font: 400 clamp(2rem,5vw,3.6rem)/1 var(--f-t
     -webkit-mask-image: linear-gradient(90deg, #000, #000);
     mask-image: linear-gradient(90deg, #000, #000);
   }
-  .mystic__illustration, .mystic__art-camera .mystic__illustration {
+  .mystic__illustration, .mystic__art-camera .mystic__illustration, .mystic__video {
     -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 7%, #000 65%, rgba(0,0,0,.6) 79%, transparent 100%);
     mask-image: linear-gradient(180deg, transparent 0%, #000 7%, #000 65%, rgba(0,0,0,.6) 79%, transparent 100%);
   }
@@ -1329,6 +1342,7 @@ span.deck-card__retry:first-child { font: 400 clamp(2rem,5vw,3.6rem)/1 var(--f-t
   .mystic__veil { display: none; }
   .mystic__embers { display: none; }
   .mystic__parallax { transform: none; }
+  .mystic__video { display: none; }
 }
 
 @media (max-width: 600px) {

@@ -1347,6 +1347,7 @@
         if (previous) { if (!won) showDeck(previous, false); return; }
         stopDealing();
         selected = i;
+        witchLoop.react();
         box.classList.add("has-selection");
         shuffleRow.hidden = true;
         resetTilt(b);
@@ -1470,6 +1471,7 @@
       if (!secondRound && deck[selected] === RETRY) {
         retryEmail = correo;
         retryPending = true;
+        witchLoop.react();
         stopDealing();
         formDeck.hidden = true;
         shuffleRow.hidden = true;
@@ -1577,6 +1579,7 @@
       if (previous) { showDeck(previous, false); return; }
       retryReady = false;
       retryPanel.hidden = true;
+      witchLoop.react();
       if (reduceMotion || !Element.prototype.animate) { finishRetry(); return; }
       mystic.classList.add("is-retrying");
       retryTimers.push(setTimeout(() => {
@@ -1616,6 +1619,7 @@
       mystic.classList.toggle("is-entering", !reduceMotion);
       game.inert = !reduceMotion;
       mystic.showModal();
+      witchLoop.start();
       openers.forEach(o => o.setAttribute("aria-expanded", "true"));
       $("#deck-close").focus({ preventScroll: true });
       if (!reduceMotion) {
@@ -1637,6 +1641,7 @@
 
     function closeDeck() {
       if (!mystic.open) return;
+      witchLoop.stop();
       clearTimeout(introTimer);
       mystic.classList.remove("is-entering");
       game.inert = false;
@@ -1654,6 +1659,88 @@
     function revealResultIfDone() {
       if (won && result.hidden) revealResult();
     }
+
+    /* Loop permanente de la bruja y el cuervo: 3 movimientos distintos que se encadenan
+       en la misma pose base, alternando dos <video> para que no haya cortes ni negro. */
+    const witchLoop = (() => {
+      const CLIPS = ["assets/bruja-idle-1.mp4", "assets/bruja-idle-2.mp4", "assets/bruja-idle-3.mp4"];
+      const GESTURE = 2, FADE_AT = .3;
+      const vids = $$(".mystic__video", mystic);
+      const noop = { start() {}, stop() {}, react() {} };
+      if (vids.length !== 2 || reduceMotion) return noop;
+      let active = 0, current = 0, next = 1, running = false, fading = false, gesture = false, token = 0;
+      vids.forEach(v => { v.muted = true; v.defaultMuted = true; v.playsInline = true; });
+      const load = (v, clip) => {
+        if (v.dataset.clip === String(clip)) return;
+        v.dataset.clip = String(clip);
+        v.preload = "auto";
+        v.src = CLIPS[clip];
+        v.load();
+      };
+      const reveal = (v) => {
+        if (!running || fading) return;
+        fading = true;
+        const prev = vids[active];
+        v.classList.add("is-visible");
+        active = vids.indexOf(v);
+        if (prev !== v) prev.classList.remove("is-visible");
+        setTimeout(() => {
+          fading = false;
+          if (prev !== v) { prev.pause(); try { prev.currentTime = 0; } catch { /* */ } }
+          if (running) load(prev === v ? vids[1 - active] : prev, next);
+        }, 320);
+      };
+      const playNext = () => {
+        if (!running || fading) return;
+        const clip = gesture ? GESTURE : next;
+        gesture = false;
+        const back = vids[1 - active];
+        load(back, clip);
+        try { back.currentTime = 0; } catch { /* */ }
+        current = clip;
+        next = (clip + 1) % CLIPS.length;
+        const mine = token;
+        const go = () => {
+          if (!running || mine !== token) return;
+          back.play().then(() => reveal(back)).catch(() => { fading = false; });
+        };
+        if (back.readyState >= 2) go();
+        else back.addEventListener("canplay", go, { once: true });
+      };
+      vids.forEach(v => {
+        v.addEventListener("ended", () => { if (running && v === vids[active]) playNext(); });
+        v.addEventListener("timeupdate", () => {
+          // Precarga el clip siguiente en el buffer libre cuando el actual ya avanza
+          if (!running || v !== vids[active] || fading) return;
+          const back = vids[1 - active];
+          if (!gesture) load(back, next);
+        });
+        v.addEventListener("error", () => { if (v === vids[active]) v.classList.remove("is-visible"); });
+      });
+      return {
+        start() {
+          token++;
+          running = true; fading = false; gesture = false;
+          active = 0; current = 0; next = 1;
+          vids.forEach(v => { v.pause(); v.classList.remove("is-visible"); });
+          const front = vids[0];
+          load(front, 0);
+          try { front.currentTime = 0; } catch { /* */ }
+          const mine = token;
+          front.play().then(() => { if (running && mine === token) { front.classList.add("is-visible"); load(vids[1], next); } }).catch(() => {});
+        },
+        stop() {
+          token++;
+          running = false; fading = false;
+          vids.forEach(v => { v.pause(); v.classList.remove("is-visible"); });
+        },
+        react() {
+          if (!running) return;
+          gesture = true;
+          if (current !== GESTURE) load(vids[1 - active], GESTURE);
+        }
+      };
+    })();
 
     const illustration = $(".mystic__illustration", mystic);
     const parallax = $(".mystic__parallax", mystic);
