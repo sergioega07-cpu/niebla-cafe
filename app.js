@@ -723,7 +723,7 @@
 
   /* ---------- Menú de celular (panel lateral) ---------- */
   const menu = $("#menu"), menuToggle = $("#menu-toggle");
-  const BG_SELECTORS = "main, .footer, .cart-fab, .skip";
+  const BG_SELECTORS = "main, .footer, .cart-fab, .witch-fab, .skip";
   let menuT;
   function menuIsOpen() { return menu.classList.contains("is-open"); }
   function setInert(on) { $$(BG_SELECTORS).forEach((el) => { if (on) el.setAttribute("inert", ""); else el.removeAttribute("inert"); }); }
@@ -1202,6 +1202,17 @@
             tilt += (target - tilt) * Math.min(1, dt * 3);
           }
         }
+        const witchFab = $("#witch-open");
+        if (witchFab && getComputedStyle(witchFab).display !== "none") {
+          const wr = witchFab.getBoundingClientRect();
+          const hr = pinned ? heroEl().getBoundingClientRect() : { left: 0, top: 0 };
+          const left = wr.left - hr.left - GAP, top = wr.top - hr.top - GAP;
+          const right = wr.right - hr.left + GAP, bottom = wr.bottom - hr.top + GAP;
+          if (px < right && px + BW > left && py + 4 < bottom && py + BH + 4 > top) {
+            py = Math.max(z.y0, top - BH - 5);
+            ang = -Math.PI / 3;
+          }
+        }
         const bob = mode === "stop" ? Math.sin(s * 2.4) * 3 : Math.sin(s * 2.4) * 4 + Math.sin(s * 5.1) * 1.2;
         bean.style.transform = `translate(${px.toFixed(1)}px, ${(py + bob).toFixed(1)}px) rotate(${tilt.toFixed(1)}deg)`;
       } else if (mode === "stop") { hideSay(); mode = "fly"; flown = 0; }
@@ -1263,8 +1274,14 @@
     const KEY = "niebla-baraja-v1";
     const input = $("#deck-email");
     let selected = -1, won = null, timer = null;
+    const mystic = $("#deck-dialog"), scene = $("#deck-scene"), game = $("#deck-game");
+    const retryPanel = $("#deck-retry"), secondStatus = $("#deck-second");
+    const openers = $$("[data-deck-open]"), witch = $("#witch-open");
+    const RETRY = BARAJA_PREMIOS.length;
+    let retryEmail = "", secondRound = false, retryPending = false, retryReady = false;
+    let retryTimers = [], introTimer = null, opener = null, outsideDown = false;
 
-    const deck = BARAJA_PREMIOS.map((p, i) => i);
+    const deck = BARAJA_PREMIOS.map((p, i) => i).concat(RETRY);
     function shuffleDeck() {
       for (let i = deck.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
@@ -1274,7 +1291,7 @@
     shuffleDeck();
     function savedDeck() {
       const d = readLS(KEY);
-      return d && Number.isInteger(d.carta) && d.carta >= 0 && d.carta < deck.length && typeof d.premio === "string" && typeof d.codigo === "string" ? d : null;
+      return d && Number.isInteger(d.carta) && d.carta >= 0 && d.carta < RETRY + 1 && typeof d.premio === "string" && typeof d.codigo === "string" ? d : null;
     }
     const shuffleRow = $("#deck-shuffle-row");
     let deals = [];
@@ -1314,13 +1331,18 @@
       }).catch(() => {});
     }
     const canHover = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-    deck.forEach((_, i) => {
+    function renderCards() {
+      box.textContent = "";
+      box.classList.remove("has-selection");
+      box.classList.toggle("is-first", deck.length === 5);
+      deck.forEach((_, i) => {
       const b = document.createElement("button");
       b.type = "button"; b.className = "deck-card";
       b.setAttribute("aria-label", "Elegir carta " + (i + 1));
       b.setAttribute("aria-pressed", "false");
       b.innerHTML = '<span class="deck-card__inner"><span class="deck-card__face deck-card__back" aria-hidden="true"><span class="deck-card__corner">✦</span><span class="deck-card__seal"><img src="assets/niebla-emblema-solido.webp" alt="" width="112" height="112" draggable="false"></span><span class="deck-card__name">Niebla</span><span class="deck-card__corner deck-card__corner--end">✦</span></span><span class="deck-card__face deck-card__front" aria-hidden="true"></span></span>';
       b.addEventListener("click", () => {
+        if (retryPending || mystic.classList.contains("is-entering")) return;
         const previous = won || savedDeck();
         if (previous) { if (!won) showDeck(previous, false); return; }
         stopDealing();
@@ -1329,7 +1351,12 @@
         shuffleRow.hidden = true;
         resetTilt(b);
         $$(".deck-card", box).forEach((c, n) => { c.classList.toggle("is-selected", n === i); c.setAttribute("aria-pressed", n === i ? "true" : "false"); });
-        formDeck.hidden = false;
+        if (secondRound && retryEmail) {
+          secondStatus.hidden = true;
+          award(retryEmail);
+        } else {
+          formDeck.hidden = false;
+        }
       });
       if (canHover && !reduceMotion) {
         b.addEventListener("pointermove", (e) => {
@@ -1344,7 +1371,35 @@
         b.addEventListener("pointerleave", () => resetTilt(b));
       }
       box.appendChild(b);
-    });
+      });
+    }
+
+
+    function updateWitch() {
+      const saved = !!won;
+      witch.classList.toggle("has-prize", saved);
+      $("#witch-label").textContent = saved ? "Tu código" : "La bruja te espera";
+      witch.setAttribute("aria-label", saved ? "Ver y copiar tu código de descuento" : "La bruja te espera: elegir una carta");
+      $("#deck-invite").textContent = saved ? "Ver mi código" : "Ver las cartas";
+      mystic.classList.toggle("has-prize", saved);
+    }
+
+    function clearRetryAnimation() {
+      retryTimers.forEach(clearTimeout);
+      retryTimers = [];
+      mystic.classList.remove("is-retrying");
+      retryPending = false;
+      retryReady = false;
+    }
+
+    function ensureSavedCards(d) {
+      const count = d.carta === RETRY ? 5 : (d.cartas === 5 ? 5 : 4);
+      const current = $$(".deck-card", box).length;
+      if (current === count) return;
+      const rest = BARAJA_PREMIOS.map((p, i) => i);
+      deck.splice(0, deck.length, ...rest, ...(count === 5 ? [RETRY] : []));
+      renderCards();
+    }
 
     function revealResult() {
       clearTimeout(timer);
@@ -1363,6 +1418,15 @@
     }
     function showDeck(d, animate) {
       won = d;
+      clearTimeout(timer);
+      clearRetryAnimation();
+      if (!animate) ensureSavedCards(d);
+      retryPanel.hidden = true;
+      secondStatus.hidden = true;
+      box.classList.remove("is-waiting");
+      $$(".deck-card__retry").forEach(el => el.remove());
+      mystic.classList.add("is-compact");
+      updateWitch();
       stopDealing();
       shuffleRow.hidden = true;
       box.classList.add("has-selection");
@@ -1403,14 +1467,59 @@
         input.setAttribute("aria-invalid", "true"); input.focus(); return;
       }
       $("#deck-email-err").textContent = ""; input.setAttribute("aria-invalid", "false");
+      if (!secondRound && deck[selected] === RETRY) {
+        retryEmail = correo;
+        retryPending = true;
+        stopDealing();
+        formDeck.hidden = true;
+        shuffleRow.hidden = true;
+        box.classList.add("is-waiting");
+        mystic.classList.add("is-compact");
+        $$(".deck-card", box).forEach((c, i) => {
+          c.disabled = true;
+          resetTilt(c);
+          if (i !== selected) return;
+          const front = $(".deck-card__front", c);
+          front.textContent = "";
+          const label = document.createElement("span");
+          label.className = "deck-card__retry";
+          label.textContent = "↻";
+          const text = document.createElement("span");
+          text.className = "deck-card__detail deck-card__retry";
+          text.textContent = "Vuelve a intentar";
+          front.append(label, text);
+          c.setAttribute("aria-label", "Vuelve a intentar");
+          void c.offsetWidth;
+          c.classList.add("is-flipped");
+          if (reduceMotion) c.classList.add("no-anim");
+        });
+        const showRetry = () => {
+          retryReady = true;
+          retryPanel.hidden = false;
+          if (mystic.open) $("#deck-retry-button").focus({ preventScroll: true });
+        };
+        if (reduceMotion) showRetry();
+        else retryTimers.push(setTimeout(showRetry, 1000));
+        return;
+      }
+      award(correo);
+    });
+
+    function award(correo) {
+      if (won || selected < 0) return;
+      const previous = savedDeck();
+      if (previous) { showDeck(previous, false); return; }
       const p = BARAJA_PREMIOS[deck[selected]];
-      const d = { carta: selected, premio: p.premio, codigo: p.codigo };
+      if (!p) return;
+      const d = { carta: selected, premio: p.premio, codigo: p.codigo, cartas: deck.length };
       writeLS(KEY, d);
       try {
         if (APPS_SCRIPT_URL) fetch(APPS_SCRIPT_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ tipo: "baraja", correo, premio: p.premio, codigo: p.codigo }) }).catch(() => {});
       } catch { /* */ }
+      mystic.classList.add("is-compact");
+      retryEmail = "";
       showDeck(d, true);
-    });
+    }
     input.addEventListener("input", () => { $("#deck-email-err").textContent = ""; input.setAttribute("aria-invalid", "false"); });
     $("#deck-copy").addEventListener("click", async () => {
       if (!won) return;
@@ -1422,14 +1531,16 @@
     $("#deck-use").addEventListener("click", () => {
       if (!won || !cartDiscountRate(won.codigo)) return;
       applyDiscount(won.codigo);
+      closeDeck();
       openCart();
     });
     addEventListener("storage", (e) => { if (e.key === KEY) { const d = savedDeck(); if (d && !won) showDeck(d, false); } });
+    renderCards();
     const initial = savedDeck(); if (initial) showDeck(initial, false);
 
     const shuffleButton = $("#deck-shuffle");
     shuffleButton.addEventListener("click", () => {
-      if (won || selected >= 0) return;
+      if (won || selected >= 0 || retryPending || mystic.classList.contains("is-entering")) return;
       const previous = savedDeck();
       if (previous) { showDeck(previous, false); return; }
       const old = deck.join(",");
@@ -1439,16 +1550,122 @@
       }
       deal();
     });
-    if (!initial && !reduceMotion) {
-      if ("IntersectionObserver" in window) {
-        const observer = new IntersectionObserver((entries) => {
-          if (!entries.some((e) => e.isIntersecting)) return;
-          observer.disconnect();
-          if (!won && selected < 0) deal();
-        }, { threshold: .3 });
-        observer.observe(box);
-      } else deal();
+    function finishRetry() {
+      if (!retryPending) return;
+      clearRetryAnimation();
+      stopDealing();
+      secondRound = true;
+      selected = -1;
+      deck.splice(0, deck.length, ...BARAJA_PREMIOS.map((p, i) => i));
+      shuffleDeck();
+      renderCards();
+      mystic.classList.remove("is-compact");
+      $(".mystic__sub", mystic).textContent = "La niebla se abre: elige una de estas cuatro cartas. Todas guardan un premio.";
+      secondStatus.textContent = "Elige otra carta. Usaremos el mismo correo.";
+      secondStatus.hidden = false;
+      shuffleRow.hidden = false;
+      deal();
+      if (mystic.open) {
+        const first = $(".deck-card", box);
+        first?.focus({ preventScroll: true });
+      }
     }
+
+    $("#deck-retry-button").addEventListener("click", () => {
+      if (!retryPending || !retryReady) return;
+      const previous = savedDeck();
+      if (previous) { showDeck(previous, false); return; }
+      retryReady = false;
+      retryPanel.hidden = true;
+      if (reduceMotion || !Element.prototype.animate) { finishRetry(); return; }
+      mystic.classList.add("is-retrying");
+      retryTimers.push(setTimeout(() => {
+        stopDealing();
+        const rect = box.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+        box.classList.add("is-dealing");
+        deals = $$(".deck-card", box).map((c, i) => {
+          const r = c.getBoundingClientRect();
+          const dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
+          const from = getComputedStyle(c).transform;
+          const side = i % 2 ? 1 : -1;
+          return c.animate([
+            { transform: from === "none" ? "translate(0, 0)" : from, opacity: 1 },
+            { transform: `translate(${dx * .45 + side * 45}px, ${dy * .4 - 35}px) rotate(${side * 150}deg) scale(.9)`, opacity: 1, offset: .45 },
+            { transform: `translate(${dx}px, ${dy}px) rotate(${side * 360}deg) scale(.55)`, opacity: 0 }
+          ], { duration: 850, delay: i * 55, easing: "cubic-bezier(.45,.05,.3,1)", fill: "forwards" });
+        });
+      }, 350));
+      retryTimers.push(setTimeout(finishRetry, 1500));
+    });
+
+    let previousPadding = "";
+    function openDeck(trigger) {
+      if (mystic.open) return;
+      opener = trigger;
+      const previous = savedDeck();
+      if (previous && !won) showDeck(previous, false);
+      previousPadding = document.body.style.paddingRight;
+      const scrollbar = window.innerWidth - document.documentElement.clientWidth;
+      if (scrollbar > 0) document.body.style.paddingRight = (parseFloat(getComputedStyle(document.body).paddingRight) || 0) + scrollbar + "px";
+      document.documentElement.classList.add("deck-open");
+      document.body.classList.add("deck-open");
+      scene.scrollTop = 0;
+      stopDealing();
+      box.classList.toggle("is-waiting", !reduceMotion && !won && selected < 0);
+      mystic.classList.toggle("is-entering", !reduceMotion);
+      game.inert = !reduceMotion;
+      mystic.showModal();
+      openers.forEach(o => o.setAttribute("aria-expanded", "true"));
+      $("#deck-close").focus({ preventScroll: true });
+      if (!reduceMotion) {
+        introTimer = setTimeout(() => {
+          mystic.classList.remove("is-entering");
+          game.inert = false;
+          box.classList.remove("is-waiting");
+          if (!won && selected < 0 && !retryPending) deal();
+        }, 2350);
+      } else {
+        box.classList.remove("is-waiting");
+        if (retryPending && !retryReady) {
+          clearTimeout(retryTimers[0]);
+          retryReady = true;
+          retryPanel.hidden = false;
+        }
+      }
+    }
+
+    function closeDeck() {
+      if (!mystic.open) return;
+      clearTimeout(introTimer);
+      mystic.classList.remove("is-entering");
+      game.inert = false;
+      if (mystic.classList.contains("is-retrying")) finishRetry();
+      stopDealing();
+      if (!retryPending) box.classList.remove("is-waiting");
+      mystic.close();
+      document.documentElement.classList.remove("deck-open");
+      document.body.classList.remove("deck-open");
+      document.body.style.paddingRight = previousPadding;
+      openers.forEach(o => o.setAttribute("aria-expanded", "false"));
+      if (won) revealResultIfDone();
+      opener?.focus({ preventScroll: true });
+    }
+    function revealResultIfDone() {
+      if (won && result.hidden) revealResult();
+    }
+
+    openers.forEach(o => o.addEventListener("click", () => openDeck(o)));
+    $("#deck-close").addEventListener("click", closeDeck);
+    mystic.addEventListener("cancel", e => { e.preventDefault(); closeDeck(); });
+    mystic.addEventListener("keydown", e => {
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeDeck(); }
+    });
+    mystic.addEventListener("pointerdown", e => { outsideDown = e.target === mystic; });
+    mystic.addEventListener("click", e => {
+      if (outsideDown && e.target === mystic) closeDeck();
+      outsideDown = false;
+    });
   })();
 
   /* ---------- Inicio ---------- */
