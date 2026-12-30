@@ -499,14 +499,14 @@ main section[tabindex="-1"]:focus { outline: none; }
    Capítulos seleccionables: el contenido emerge de la niebla
    ========================================================================== */
 .chapters__list { display: grid; gap: 1rem; max-width: 1040px; margin-inline: auto; }
-.chapter {
+.chapter, .chapters__link {
   position: relative; border-radius: var(--radius); overflow: hidden; isolation: isolate;
   background: linear-gradient(180deg, rgba(26, 18, 14, .78), rgba(14, 10, 8, .84));
   box-shadow: var(--glow);
   transition: box-shadow .7s var(--ease), transform .7s var(--ease), opacity .9s var(--ease), translate .9s var(--ease);
 }
 /* niebla que deriva sobre la tarjeta al pasar o enfocar */
-.chapter::before {
+.chapter::before, .chapters__link::before {
   content: ""; position: absolute; inset: -20% -30%; z-index: -1; pointer-events: none;
   background:
     radial-gradient(40% 60% at 30% 50%, rgba(216, 205, 180, .07), transparent 70%),
@@ -514,12 +514,13 @@ main section[tabindex="-1"]:focus { outline: none; }
   opacity: 0; transform: translate3d(-6%, 0, 0);
   transition: opacity .9s var(--ease), transform 2.4s var(--ease);
 }
-.chapter:hover, .chapter:focus-within { box-shadow: var(--glow-hover); }
-.chapter:hover:not(.is-open), .chapter:has(.chapter__toggle:focus-visible):not(.is-open) { transform: translateY(-2px); }
-.chapter:hover::before, .chapter:focus-within::before { opacity: 1; transform: translate3d(6%, 0, 0); }
+.chapter:hover, .chapter:focus-within, .chapters__link:hover, .chapters__link:focus-within { box-shadow: var(--glow-hover); }
+.chapter:hover:not(.is-open), .chapter:has(.chapter__toggle:focus-visible):not(.is-open), .chapters__link:hover, .chapters__link:has(.chapter__toggle:focus-visible) { transform: translateY(-2px); }
+.chapter:hover::before, .chapter:focus-within::before, .chapters__link:hover::before, .chapters__link:focus-within::before { opacity: 1; transform: translate3d(6%, 0, 0); }
 .chapter.is-open { box-shadow: 0 0 0 1px rgba(224, 168, 64, .16), 0 30px 70px -30px rgba(0, 0, 0, .9), 0 14px 70px -20px rgba(167, 90, 43, .35); }
 
 .chapter__h { margin: 0; font: inherit; }
+a.chapter__toggle { text-decoration: none; }
 .chapter__toggle {
   width: 100%; display: flex; align-items: center; gap: clamp(.9rem, 3vw, 1.5rem);
   padding: clamp(1.1rem, 3vw, 1.5rem) clamp(1.1rem, 3vw, 1.8rem);
@@ -609,8 +610,8 @@ main section[tabindex="-1"]:focus { outline: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .chapter, .chapter::before, .chapter__chev, .chapter__seal, .chapter__title { transition: none !important; }
-  .chapter:hover, .chapter:focus-within { transform: none !important; }
+  .chapters__link, .chapters__link::before, .chapter, .chapter::before, .chapter__chev, .chapter__seal, .chapter__title { transition: none !important; }
+  .chapter:hover, .chapter:focus-within, .chapters__link:hover, .chapters__link:focus-within { transform: none !important; }
   .js .chapter__body, .js .chapter.is-open .chapter__body { transition: none !important; }
   .js .chapter__content, .js .chapter.is-open .chapter__content { transition: none !important; filter: none !important; transform: none !important; }
   .chapter__mist, .chapter__seal::before, .chapter__seal::after { animation: none !important; display: none; }
