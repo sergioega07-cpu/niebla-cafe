@@ -941,178 +941,274 @@ body.cart-open .bean, body:has(.menu.is-open) .bean, body.cart-open .bean-say, b
 /* ---------- Bruja flotante ---------- */
 .witch-fab {
   position: fixed; left: max(1.1rem, env(safe-area-inset-left)); bottom: max(1rem, env(safe-area-inset-bottom));
-  z-index: 48; display: flex; align-items: center; gap: .15rem; min-height: 48px;
-  padding: 0 .9rem 0 .15rem; border: 1px solid rgba(216,199,161,.3); border-radius: 999px;
-  background: linear-gradient(100deg, rgba(25,18,13,.94), rgba(12,10,8,.9));
-  box-shadow: 0 10px 35px -8px rgba(0,0,0,.85), 0 0 28px -8px rgba(224,168,64,.4);
-  cursor: pointer; -webkit-tap-highlight-color: transparent;
-  transition: border-color .35s, box-shadow .35s, translate .35s var(--ease);
+  z-index: 48; display: flex; align-items: center; gap: .65rem; min-height: 48px;
+  padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: translate .35s var(--ease);
 }
-.witch-fab:hover { border-color: rgba(224,168,64,.75); box-shadow: 0 12px 38px -8px rgba(0,0,0,.9), 0 0 34px -4px rgba(224,168,64,.5); translate: 0 -3px; }
-.witch-fab__art { position: relative; display: block; flex: none; width: 88px; height: 88px; margin: -15px -3px -2px; }
-.witch-fab__art::before { content: ""; position: absolute; inset: 8%; border-radius: 50%; background: radial-gradient(circle, rgba(224,168,64,.28), transparent 70%); animation: witch-aura 4.8s ease-in-out infinite; pointer-events: none; }
-.witch-art { position: relative; width: 100%; height: 100%; overflow: visible; }
-.witch-fab__label { position: relative; max-width: none; white-space: nowrap; text-align: left; font: italic 500 1.08rem/1.05 var(--f-accent); color: var(--ink); }
+.witch-fab:hover { translate: 0 -3px; }
+.witch-fab:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; border-radius: 12px; }
+.witch-fab__art {
+  position: relative; display: block; flex: none; width: 76px; height: 76px;
+  border-radius: 50%; background: #100c09;
+  box-shadow: 0 0 0 1px rgba(224,168,64,.65), 0 0 14px 2px rgba(224,168,64,.35), 0 10px 25px rgba(0,0,0,.85);
+  animation: witch-halo 4.2s ease-in-out infinite;
+}
+.witch-fab__art img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: 50% 0; pointer-events: none; filter: brightness(1.18); }
+.witch-fab__art::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 -8px 16px rgba(7,6,6,.65); pointer-events: none; }
+.witch-fab__label {
+  position: relative; max-width: none; white-space: nowrap; text-align: left;
+  padding: .4rem .85rem; border-radius: 999px; background: rgba(12,10,8,.88);
+  font: italic 500 1.08rem/1.05 var(--f-accent); color: var(--ink);
+}
 .witch-fab.has-prize .witch-fab__label { color: var(--gold); }
 body.cart-open .witch-fab, body.menu-open .witch-fab, body.deck-open .witch-fab { display: none; }
-.witch-art__body { transform-box: fill-box; transform-origin: 50% 90%; animation: witch-breathe 4.6s ease-in-out infinite; }
-.witch-art__moon { transform-box: fill-box; transform-origin: center; animation: witch-aura 4.8s ease-in-out infinite; }
-.witch-art__eyes { animation: witch-eyes 4.2s ease-in-out infinite; }
-.witch-art__hand { transform-box: fill-box; transform-origin: 10% 65%; animation: witch-offer 3.8s ease-in-out infinite; }
-.witch-art__spark { animation: witch-spark 2.8s ease-in-out infinite; }
-.witch-art__smoke { transform-box: fill-box; transform-origin: center; animation: witch-smoke 5.2s ease-in-out infinite; }
-@keyframes witch-breathe { 0%,100% { transform: translateY(0) rotate(-1deg) scale(1); } 50% { transform: translateY(-4px) rotate(1deg) scale(1.018); } }
-@keyframes witch-aura { 0%,100% { opacity: .72; } 50% { opacity: 1; } }
-@keyframes witch-eyes { 0%,40%,48%,100% { opacity: .85; } 44% { opacity: .25; } 70% { opacity: 1; fill: #fff4cd; } }
-@keyframes witch-offer { 0%,100% { transform: rotate(0); } 50% { transform: rotate(-5deg) translateY(-2px); } }
-@keyframes witch-spark { 0%,100% { opacity: .35; } 50% { opacity: 1; } }
-@keyframes witch-smoke { 0%,100% { transform: translateX(-3px) scaleX(.96); opacity: .25; } 50% { transform: translateX(4px) scaleX(1.04); opacity: .5; } }
+@keyframes witch-halo {
+  0%,100% { box-shadow: 0 0 0 1px rgba(224,168,64,.55), 0 0 12px 1px rgba(224,168,64,.25), 0 10px 25px rgba(0,0,0,.85); }
+  50% { box-shadow: 0 0 0 1px rgba(246,210,122,.9), 0 0 28px 7px rgba(224,168,64,.55), 0 10px 25px rgba(0,0,0,.85); }
+}
 
 body:has(.witch-fab) .bean.is-docked { left: calc(max(1.1rem, env(safe-area-inset-left)) + 255px); }
-body:has(.witch-fab) .footer { padding-bottom: calc(8rem + env(safe-area-inset-bottom)); }
+body:has(.witch-fab) .footer { padding-bottom: calc(8rem + env(safe-area-inset-bottom))); }
 
 .deck-invite { text-align: center; }
 .deck-invite .btn { margin-top: 1.7rem; }
 
 /* ---------- Mesa de la bruja: entrada en primera persona ---------- */
 html.deck-open, body.deck-open { overflow: hidden; overscroll-behavior: none; }
-.mystic {
-  position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none;
-  height: 100dvh; margin: 0; padding: clamp(1rem, 3vh, 2rem) clamp(1rem, 3vw, 3rem);
-  border: 0; background: rgba(5,4,3,.82); color: var(--ink); overflow: hidden;
-  backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+.mystic, .mystic:focus, .mystic:focus-visible {
+  position: fixed; inset: 0; width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none;
+  margin: 0; padding: 0; border: 0; outline: 0; border-radius: 0; box-shadow: none;
+  background: #070606; color: var(--ink); overflow: hidden;
 }
-.mystic[open] { display: flex; align-items: center; justify-content: center; }
-.mystic::backdrop { background: rgba(5,4,3,.7); }
+.mystic:not([open]) { display: none; }
+.mystic[open] { display: block; }
+.mystic::backdrop { background: #070606; }
 .mystic__scene {
-  position: relative; width: min(1180px, 100%); height: 100%; overflow-x: hidden; overflow-y: auto;
-  overscroll-behavior: contain; border: 1px solid rgba(216,199,161,.32); border-radius: 24px;
-  background: #100d0b; box-shadow: 0 35px 100px rgba(0,0,0,.85), 0 0 60px rgba(224,168,64,.12);
-  scrollbar-width: thin; scrollbar-color: #6d4325 #100d0b; perspective: 1100px; isolation: isolate;
+  position: relative; width: 100%; height: 100%; overflow-x: hidden; overflow-y: auto;
+  overscroll-behavior: contain; border: 0; outline: 0; border-radius: 0; box-shadow: none;
+  background: #070606; scrollbar-width: none; isolation: isolate;
 }
+.mystic__scene::-webkit-scrollbar { display: none; }
 .mystic__close {
-  position: sticky; z-index: 20; float: right; top: .8rem; right: .8rem;
-  display: grid; place-items: center; width: 44px; height: 44px; margin: .8rem .8rem -3.55rem 0;
-  border: 1px solid rgba(216,199,161,.4); border-radius: 50%; background: rgba(8,6,5,.85);
+  position: fixed; z-index: 40; top: max(.8rem, env(safe-area-inset-top)); left: max(.8rem, env(safe-area-inset-left));
+  display: grid; place-items: center; width: 44px; height: 44px; margin: 0; padding: 0;
+  border: 1px solid rgba(216,199,161,.4); border-radius: 50%; background: rgba(8,6,5,.78);
   color: var(--ink); font-size: 1.7rem; line-height: 1; cursor: pointer;
 }
 .mystic__close:hover { border-color: var(--gold); color: var(--gold); }
-.mystic__camera { position: relative; min-height: 100%; display: flex; flex-direction: column; transform-origin: 50% 65%; }
-.mystic__room { position: absolute; inset: 0 0 auto; height: 390px; overflow: hidden; pointer-events: none; }
-.mystic__room > svg { width: 100%; height: 100%; }
-.mystic__room::after {
-  content: ""; position: absolute; inset: 0;
-  background:
-    radial-gradient(ellipse 22% 40% at 18% 56%, rgba(244,174,74,.35), transparent 72%),
-    radial-gradient(ellipse 22% 40% at 82% 56%, rgba(244,174,74,.35), transparent 72%),
-    radial-gradient(ellipse at center, transparent 35%, rgba(5,4,3,.72) 100%);
-  animation: mystic-candlelight 3.7s ease-in-out infinite alternate;
+.mystic__camera { position: relative; min-height: 100%; display: flex; flex-direction: column; justify-content: flex-end; }
+.mystic__room {
+  --art-w: min(100vw, 177.78dvh);
+  position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: #070606;
 }
-.mystic__head { position: relative; z-index: 3; padding: 1.35rem 4rem .2rem; text-align: center; text-shadow: 0 2px 12px #000, 0 0 4px #000; }
-.mystic__head .kicker { margin-bottom: .35rem; }
-.mystic__head h2 { font-size: clamp(1.45rem, 2.8vw, 2.25rem); }
-.mystic__host { position: relative; z-index: 2; flex: none; align-self: center; width: 260px; height: 230px; margin-bottom: -12px; pointer-events: none; }
-.mystic__host .witch-art { width: 260px; height: 260px; filter: drop-shadow(0 8px 18px rgba(0,0,0,.8)); }
-.mystic__host .witch-art__moon { opacity: 0; animation: none; }
-.mystic__host-aura { position: absolute; inset: -10% -25% -20%; border-radius: 50%; background: radial-gradient(circle, rgba(224,168,64,.33), rgba(74,40,27,.2) 42%, transparent 70%); }
-.mystic__table { position: relative; z-index: 4; flex: 1; isolation: isolate; padding: .2rem 2rem 1.6rem; }
+.mystic__parallax {
+  position: absolute; inset: 0;
+  transform: translate3d(var(--mystic-x, 0px), var(--mystic-y, 0px), 0);
+  transition: transform .9s cubic-bezier(.22,.8,.24,1);
+}
+.mystic__art-camera {
+  position: absolute; top: 0;
+  left: calc((100vw - var(--art-w)) / 2); width: var(--art-w); aspect-ratio: 16 / 9;
+  transform-origin: 60% 0%;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 7%, #000 97.5%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 7%, #000 97.5%, transparent 100%);
+}
+.mystic__illustration {
+  position: absolute; inset: 0; display: block; width: 100%; max-width: none; height: 100%;
+  object-fit: cover; object-position: 60% 0%; transform-origin: 60% 0%;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 2%, #000 62%, rgba(0,0,0,.55) 77%, transparent 94%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 2%, #000 62%, rgba(0,0,0,.55) 77%, transparent 94%);
+}
+.mystic[open] .mystic__illustration { animation: mystic-breathe 12s ease-in-out infinite alternate; }
+@keyframes mystic-breathe {
+  from { transform: translate3d(0,0,0) scale(1); }
+  to { transform: translate3d(-3px,3px,0) scale(1.015); }
+}
+.mystic__glow { position: absolute; pointer-events: none; width: 28%; height: 65%; top: 5%; mix-blend-mode: screen; }
+.mystic__glow--left { left: -7%; background: radial-gradient(ellipse at 45% 45%, rgba(255,169,65,.30), rgba(255,140,40,.10) 42%, transparent 70%); }
+.mystic__glow--right { right: -8%; top: 15%; background: radial-gradient(ellipse at 55% 48%, rgba(255,169,65,.30), rgba(255,140,40,.10) 42%, transparent 70%); }
+.mystic[open] .mystic__glow--left { animation: mystic-candlelight 3.7s ease-in-out infinite; }
+.mystic[open] .mystic__glow--right { animation: mystic-candlelight 4.6s ease-in-out -1.8s infinite; }
+@keyframes mystic-candlelight {
+  0%,100% { opacity: .55; } 18% { opacity: .9; } 29% { opacity: .48; }
+  43% { opacity: 1; } 62% { opacity: .65; } 78% { opacity: .85; }
+}
+.mystic__mist {
+  position: absolute; inset: -15%; pointer-events: none; will-change: transform, opacity;
+  background:
+    radial-gradient(ellipse 30% 19% at 22% 62%, rgba(190,174,145,.20), transparent 100%),
+    radial-gradient(ellipse 36% 22% at 61% 54%, rgba(155,151,139,.16), transparent 100%),
+    radial-gradient(ellipse 28% 17% at 86% 70%, rgba(205,174,130,.17), transparent 100%),
+    radial-gradient(ellipse 25% 15% at 43% 18%, rgba(170,165,150,.09), transparent 100%);
+}
+.mystic__mist--2 {
+  background:
+    radial-gradient(ellipse 32% 20% at 12% 40%, rgba(180,172,153,.14), transparent 100%),
+    radial-gradient(ellipse 38% 18% at 42% 73%, rgba(216,199,161,.16), transparent 100%),
+    radial-gradient(ellipse 30% 24% at 80% 35%, rgba(166,171,160,.12), transparent 100%);
+}
+.mystic[open] .mystic__mist--1 { animation: mystic-mist-a 16s ease-in-out infinite alternate; }
+.mystic[open] .mystic__mist--2 { animation: mystic-mist-b 21s ease-in-out infinite alternate; }
+@keyframes mystic-mist-a { from { transform: translate3d(-5%,1%,0) scale(1); opacity: .65; } to { transform: translate3d(5%,-2%,0) scale(1.08); opacity: 1; } }
+@keyframes mystic-mist-b { from { transform: translate3d(5%,-1%,0) scale(1.06); opacity: .9; } to { transform: translate3d(-5%,2%,0) scale(1); opacity: .55; } }
+.mystic__embers { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.mystic__embers i {
+  position: absolute; bottom: -10px; border-radius: 50%; background: #f6d68e;
+  box-shadow: 0 0 6px 2px rgba(240,180,80,.65); opacity: 0;
+}
+.mystic[open] .mystic__embers i { animation-name: mystic-ember; animation-timing-function: ease-in-out; animation-iteration-count: infinite; }
+@keyframes mystic-ember {
+  0% { opacity: 0; transform: translate3d(0,0,0) scale(.6); }
+  15% { opacity: .8; }
+  55% { opacity: .9; transform: translate3d(calc(var(--drift) * .6), -48dvh, 0) scale(1); }
+  85% { opacity: .45; }
+  100% { opacity: 0; transform: translate3d(var(--drift), -95dvh, 0) scale(.5); }
+}
+.mystic__embers i:nth-child(1) { left: 4%; width: 4px; height: 4px; animation-duration: 7.2s; animation-delay: 0.00s; --drift: -12px; }
+.mystic__embers i:nth-child(2) { left: 12%; width: 3px; height: 3px; animation-duration: 9.1s; animation-delay: -1.37s; --drift: 19px; }
+.mystic__embers i:nth-child(3) { left: 18%; width: 2px; height: 2px; animation-duration: 8.3s; animation-delay: -2.74s; --drift: -26px; }
+.mystic__embers i:nth-child(4) { left: 27%; width: 4px; height: 4px; animation-duration: 10.4s; animation-delay: -4.11s; --drift: 33px; }
+.mystic__embers i:nth-child(5) { left: 34%; width: 3px; height: 3px; animation-duration: 7.8s; animation-delay: -5.48s; --drift: -12px; }
+.mystic__embers i:nth-child(6) { left: 41%; width: 2px; height: 2px; animation-duration: 9.7s; animation-delay: -6.85s; --drift: 19px; }
+.mystic__embers i:nth-child(7) { left: 49%; width: 4px; height: 4px; animation-duration: 8.8s; animation-delay: -8.22s; --drift: -26px; }
+.mystic__embers i:nth-child(8) { left: 56%; width: 3px; height: 3px; animation-duration: 11s; animation-delay: -9.59s; --drift: 33px; }
+.mystic__embers i:nth-child(9) { left: 63%; width: 2px; height: 2px; animation-duration: 7.5s; animation-delay: -3.46s; --drift: -12px; }
+.mystic__embers i:nth-child(10) { left: 70%; width: 4px; height: 4px; animation-duration: 9.4s; animation-delay: -2.93s; --drift: 19px; }
+.mystic__embers i:nth-child(11) { left: 77%; width: 3px; height: 3px; animation-duration: 8.1s; animation-delay: -5.60s; --drift: -26px; }
+.mystic__embers i:nth-child(12) { left: 83%; width: 2px; height: 2px; animation-duration: 10.1s; animation-delay: -4.97s; --drift: 33px; }
+.mystic__embers i:nth-child(13) { left: 90%; width: 4px; height: 4px; animation-duration: 7.9s; animation-delay: -0.64s; --drift: -12px; }
+.mystic__embers i:nth-child(14) { left: 96%; width: 3px; height: 3px; animation-duration: 9s; animation-delay: -8.81s; --drift: 19px; }
+
+.mystic__head {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+}
+.mystic__table {
+  position: relative; z-index: 4; flex: 0 0 auto; isolation: isolate;
+  min-height: 42dvh; padding: clamp(.8rem, 2.2vh, 1.4rem) 2rem max(1rem, env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; justify-content: center;
+}
 .mystic__wood {
   position: absolute; z-index: -1; inset: 0; overflow: hidden;
-  clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%);
   background-color: #49301f;
   background-image:
-    radial-gradient(ellipse 35% 45% at 17% 0%, rgba(255,193,103,.38), transparent 75%),
-    radial-gradient(ellipse 35% 45% at 83% 0%, rgba(255,193,103,.38), transparent 75%),
-    linear-gradient(180deg, rgba(12,8,5,.25), rgba(12,8,5,.5)),
+    radial-gradient(ellipse 35% 45% at 17% 0%, rgba(255,193,103,.30), transparent 75%),
+    radial-gradient(ellipse 35% 45% at 83% 0%, rgba(255,193,103,.30), transparent 75%),
+    linear-gradient(180deg, rgba(12,8,5,.35), rgba(12,8,5,.58)),
     url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%221200%22%20height%3D%22700%22%20viewBox%3D%220%200%201200%20700%22%3E%3Cg%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M0%204Q300%200%20600%205T1200%202M0%20138Q280%20132%20520%20140T1200%20134M0%20282Q350%20289%20700%20278T1200%20284M0%20423Q240%20417%20530%20425T1200%20419M0%20565Q320%20572%20680%20561T1200%20568%22%20stroke%3D%22%23100a06%22%20stroke-width%3D%225%22%20opacity%3D%22.75%22%2F%3E%3Cpath%20d%3D%22M0%2010Q300%206%20600%2011T1200%208M0%20144Q280%20138%20520%20146T1200%20140M0%20288Q350%20295%20700%20284T1200%20290M0%20429Q240%20423%20530%20431T1200%20425M0%20571Q320%20578%20680%20567T1200%20574%22%20stroke%3D%22%23c99b62%22%20stroke-width%3D%222%22%20opacity%3D%22.2%22%2F%3E%3Cpath%20d%3D%22M-200%2016%20C%200%2011%2C%20180%2023%2C%20420%2014%20S%20650%2020%2C%20800%2016%22%20stroke%3D%22%23c49a68%22%20stroke-width%3D%223%22%20opacity%3D%220.12%22%2F%3E%3Cpath%20d%3D%22M-27%20113%20C%20173%20108%2C%20353%20120%2C%20593%20111%20S%20823%20117%2C%20973%20113%22%20stroke%3D%22%23160d08%22%20stroke-width%3D%221.2%22%20opacity%3D%220.28%22%2F%3E%3Cpath%20d%3D%22M146%20210%20C%20346%20205%2C%20526%20217%2C%20766%20208%20S%20996%20214%2C%201146%20210%22%20stroke%3D%22%23160d08%22%20stroke-width%3D%221.2%22%20opacity%3D%220.28%22%2F%3E%3Cpath%20d%3D%22M319%20307%20C%20519%20302%2C%20699%20314%2C%20939%20305%20S%201169%20311%2C%201319%20307%22%20stroke%3D%22%23c49a68%22%20stroke-width%3D%221.2%22%20opacity%3D%220.12%22%2F%3E%3Cpath%20d%3D%22M492%20404%20C%20692%20399%2C%20872%20411%2C%201112%20402%20S%201342%20408%2C%201492%20404%22%20stroke%3D%22%23160d08%22%20stroke-width%3D%223%22%20opacity%3D%220.28%22%2F%3E%3Cpath%20d%3D%22M665%20501%20C%20865%20496%2C%201045%20508%2C%201285%20499%20S%201515%20505%2C%201665%20501%22%20stroke%3D%22%23160d08%22%20stroke-width%3D%221.2%22%20opacity%3D%220.28%22%2F%3E%3Cpath%20d%3D%22M-62%20598%20C%20138%20593%2C%20318%20605%2C%20558%20596%20S%20788%20602%2C%20938%20598%22%20stroke%3D%22%23c49a68%22%20stroke-width%3D%221.2%22%20opacity%3D%220.12%22%2F%3E%3Cpath%20d%3D%22M111%2020%20C%20311%2015%2C%20491%2027%2C%20731%2018%20S%20961%2024%2C%201111%2020%22%20stroke%3D%22%23160d08%22%20stroke-width%3D%221.2%22%20opacity%3D%220.28%22%2F%3E%3Cpath%20d%3D%22M284%20117%20C%20484%20112%2C%20664%20124%2C%20904%20115%20S%201134%20121%2C%201284%20117%22%20stroke%3D%22%23160d08%22%20stroke-width%3D%223%22%20opacity%3D%220.28%22%2F%3E%3Cpath%20d%3D%22M457%20214%20C%20657%20209%2C%20837%20221%2C%201077%20212%20S%201307%20218%2C%201457%20214%22%20stroke%3D%22%23c49a68%22%20stroke-width%3D%221.2%22%20opacity%3D%220.12%22%2F%3E%3Cpath%20d%3D%22M630%20311%20C%20830%20306%2C%201010%20318%2C%201250%20309%20S%201480%20315%2C%201630%20311%22%20stroke%3D%22%23160d08%22%20stroke-width%3D%221.2%22%20opacity%3D%220.28%22%2F%3E%3Cpath%20d%3D%22M-97%20408%20C%20103%20403%2C%20283%20415%2C%20523%20406%20S%20753%20412%2C%20903%20408%22%20stroke%3D%22%23160d08%22%20stroke-width%3D%221.2%22%20opacity%3D%220.28%22%2F%3E%3Cpath%20d%3D%22M76%20505%20C%20276%20500%2C%20456%20512%2C%20696%20503%20S%20926%20509%2C%201076%20505%22%20stroke%3D%22%23c49a68%22%20stroke-width%3D%223%22%20opacity%3D%220.12%22%2F%3E%3Cpath%20d%3D%22M249%20602%20C%20449%20597%2C%20629%20609%2C%20869%20600%20S%201099%20606%2C%201249%20602%22%20stroke%3D%22%23160d08%22%20stroke-width%3D%221.2%22%20opacity%3D%220.28%22%2F%3E%3Cpath%20d%3D%22M422%2024%20C%20622%2019%2C%20802%2031%2C%201042%2022%20S%201272%2028%2C%201422%2024%22%20stroke%3D%22%23160d08%22%20stroke-width%3D%221.2%22%20opacity%3D%220.28%22%2F%3E%3Cpath%20d%3D%22M595%20121%20C%20795%20116%2C%20975%20128%2C%201215%20119%20S%201445%20125%2C%201595%20121%22%20stroke%3D%22%23c49a68%22%20stroke-width%3D%221.2%22%20opacity%3D%220.12%22%2F%3E%3Cpath%20d%3D%22M-132%20218%20C%2068%20213%2C%20248%20225%2C%20488%20216%20S%20718%20222%2C%20868%20218%22%20stroke%3D%22%23160d08%22%20stroke-width%3D%223%22%20opacity%3D%220.28%22%2F%3E%3Cpath%20d%3D%22M41%20315%20C%20241%20310%2C%20421%20322%2C%20661%20313%20S%20891%20319%2C%201041%20315%22%20stroke%3D%22%23160d08%22%20stroke-width%3D%221.2%22%20opacity%3D%220.28%22%2F%3E%3Cpath%20d%3D%22M214%20412%20C%20414%20407%2C%20594%20419%2C%20834%20410%20S%201064%20416%2C%201214%20412%22%20stroke%3D%22%23c49a68%22%20stroke-width%3D%221.2%22%20opacity%3D%220.12%22%2F%3E%3Cpath%20d%3D%22M387%20509%20C%20587%20504%2C%20767%20516%2C%201007%20507%20S%201237%20513%2C%201387%20509%22%20stroke%3D%22%23160d08%22%20stroke-width%3D%221.2%22%20opacity%3D%220.28%22%2F%3E%3Cpath%20d%3D%22M560%20606%20C%20760%20601%2C%20940%20613%2C%201180%20604%20S%201410%20610%2C%201560%20606%22%20stroke%3D%22%23160d08%22%20stroke-width%3D%223%22%20opacity%3D%220.28%22%2F%3E%3Cpath%20d%3D%22M-167%2028%20C%2033%2023%2C%20213%2035%2C%20453%2026%20S%20683%2032%2C%20833%2028%22%20stroke%3D%22%23c49a68%22%20stroke-width%3D%221.2%22%20opacity%3D%220.12%22%2F%3E%3Cpath%20d%3D%22M6%20125%20C%20206%20120%2C%20386%20132%2C%20626%20123%20S%20856%20129%2C%201006%20125%22%20stroke%3D%22%23160d08%22%20stroke-width%3D%221.2%22%20opacity%3D%220.28%22%2F%3E%3Cpath%20d%3D%22M179%20222%20C%20379%20217%2C%20559%20229%2C%20799%20220%20S%201029%20226%2C%201179%20222%22%20stroke%3D%22%23160d08%22%20stroke-width%3D%221.2%22%20opacity%3D%220.28%22%2F%3E%3Cpath%20d%3D%22M352%20319%20C%20552%20314%2C%20732%20326%2C%20972%20317%20S%201202%20323%2C%201352%20319%22%20stroke%3D%22%23c49a68%22%20stroke-width%3D%223%22%20opacity%3D%220.12%22%2F%3E%3Cpath%20d%3D%22M525%20416%20C%20725%20411%2C%20905%20423%2C%201145%20414%20S%201375%20420%2C%201525%20416%22%20stroke%3D%22%23160d08%22%20stroke-width%3D%221.2%22%20opacity%3D%220.28%22%2F%3E%3Cpath%20d%3D%22M698%20513%20C%20898%20508%2C%201078%20520%2C%201318%20511%20S%201548%20517%2C%201698%20513%22%20stroke%3D%22%23160d08%22%20stroke-width%3D%221.2%22%20opacity%3D%220.28%22%2F%3E%3Cpath%20d%3D%22M-29%20610%20C%20171%20605%2C%20351%20617%2C%20591%20608%20S%20821%20614%2C%20971%20610%22%20stroke%3D%22%23c49a68%22%20stroke-width%3D%221.2%22%20opacity%3D%220.12%22%2F%3E%3Cpath%20d%3D%22M144%2032%20C%20344%2027%2C%20524%2039%2C%20764%2030%20S%20994%2036%2C%201144%2032%22%20stroke%3D%22%23160d08%22%20stroke-width%3D%223%22%20opacity%3D%220.28%22%2F%3E%3Cpath%20d%3D%22M317%20129%20C%20517%20124%2C%20697%20136%2C%20937%20127%20S%201167%20133%2C%201317%20129%22%20stroke%3D%22%23160d08%22%20stroke-width%3D%221.2%22%20opacity%3D%220.28%22%2F%3E%3Cpath%20d%3D%22M490%20226%20C%20690%20221%2C%20870%20233%2C%201110%20224%20S%201340%20230%2C%201490%20226%22%20stroke%3D%22%23c49a68%22%20stroke-width%3D%221.2%22%20opacity%3D%220.12%22%2F%3E%3Cpath%20d%3D%22M663%20323%20C%20863%20318%2C%201043%20330%2C%201283%20321%20S%201513%20327%2C%201663%20323%22%20stroke%3D%22%23160d08%22%20stroke-width%3D%221.2%22%20opacity%3D%220.28%22%2F%3E%3Cpath%20d%3D%22M-64%20420%20C%20136%20415%2C%20316%20427%2C%20556%20418%20S%20786%20424%2C%20936%20420%22%20stroke%3D%22%23160d08%22%20stroke-width%3D%223%22%20opacity%3D%220.28%22%2F%3E%3Cpath%20d%3D%22M109%20517%20C%20309%20512%2C%20489%20524%2C%20729%20515%20S%20959%20521%2C%201109%20517%22%20stroke%3D%22%23c49a68%22%20stroke-width%3D%221.2%22%20opacity%3D%220.12%22%2F%3E%3Cpath%20d%3D%22M282%20614%20C%20482%20609%2C%20662%20621%2C%20902%20612%20S%201132%20618%2C%201282%20614%22%20stroke%3D%22%23160d08%22%20stroke-width%3D%221.2%22%20opacity%3D%220.28%22%2F%3E%3Cpath%20d%3D%22M455%2036%20C%20655%2031%2C%20835%2043%2C%201075%2034%20S%201305%2040%2C%201455%2036%22%20stroke%3D%22%23160d08%22%20stroke-width%3D%221.2%22%20opacity%3D%220.28%22%2F%3E%3Cpath%20d%3D%22M628%20133%20C%20828%20128%2C%201008%20140%2C%201248%20131%20S%201478%20137%2C%201628%20133%22%20stroke%3D%22%23c49a68%22%20stroke-width%3D%223%22%20opacity%3D%220.12%22%2F%3E%3Cpath%20d%3D%22M-99%20230%20C%20101%20225%2C%20281%20237%2C%20521%20228%20S%20751%20234%2C%20901%20230%22%20stroke%3D%22%23160d08%22%20stroke-width%3D%221.2%22%20opacity%3D%220.28%22%2F%3E%3Cpath%20d%3D%22M74%20327%20C%20274%20322%2C%20454%20334%2C%20694%20325%20S%20924%20331%2C%201074%20327%22%20stroke%3D%22%23160d08%22%20stroke-width%3D%221.2%22%20opacity%3D%220.28%22%2F%3E%3Cpath%20d%3D%22M247%20424%20C%20447%20419%2C%20627%20431%2C%20867%20422%20S%201097%20428%2C%201247%20424%22%20stroke%3D%22%23c49a68%22%20stroke-width%3D%221.2%22%20opacity%3D%220.12%22%2F%3E%3Cpath%20d%3D%22M420%20521%20C%20620%20516%2C%20800%20528%2C%201040%20519%20S%201270%20525%2C%201420%20521%22%20stroke%3D%22%23160d08%22%20stroke-width%3D%223%22%20opacity%3D%220.28%22%2F%3E%3Cpath%20d%3D%22M593%20618%20C%20793%20613%2C%20973%20625%2C%201213%20616%20S%201443%20622%2C%201593%20618%22%20stroke%3D%22%23160d08%22%20stroke-width%3D%221.2%22%20opacity%3D%220.28%22%2F%3E%3Cpath%20d%3D%22M-134%2040%20C%2066%2035%2C%20246%2047%2C%20486%2038%20S%20716%2044%2C%20866%2040%22%20stroke%3D%22%23c49a68%22%20stroke-width%3D%221.2%22%20opacity%3D%220.12%22%2F%3E%3Cpath%20d%3D%22M39%20137%20C%20239%20132%2C%20419%20144%2C%20659%20135%20S%20889%20141%2C%201039%20137%22%20stroke%3D%22%23160d08%22%20stroke-width%3D%221.2%22%20opacity%3D%220.28%22%2F%3E%3Cpath%20d%3D%22M212%20234%20C%20412%20229%2C%20592%20241%2C%20832%20232%20S%201062%20238%2C%201212%20234%22%20stroke%3D%22%23160d08%22%20stroke-width%3D%223%22%20opacity%3D%220.28%22%2F%3E%3Cpath%20d%3D%22M385%20331%20C%20585%20326%2C%20765%20338%2C%201005%20329%20S%201235%20335%2C%201385%20331%22%20stroke%3D%22%23c49a68%22%20stroke-width%3D%221.2%22%20opacity%3D%220.12%22%2F%3E%3Cpath%20d%3D%22M558%20428%20C%20758%20423%2C%20938%20435%2C%201178%20426%20S%201408%20432%2C%201558%20428%22%20stroke%3D%22%23160d08%22%20stroke-width%3D%221.2%22%20opacity%3D%220.28%22%2F%3E%3Cpath%20d%3D%22M-169%20525%20C%2031%20520%2C%20211%20532%2C%20451%20523%20S%20681%20529%2C%20831%20525%22%20stroke%3D%22%23160d08%22%20stroke-width%3D%221.2%22%20opacity%3D%220.28%22%2F%3E%3Cg%20stroke%3D%22%23170e09%22%20opacity%3D%22.45%22%20stroke-width%3D%222%22%3E%3Cellipse%20cx%3D%22180%22%20cy%3D%22350%22%20rx%3D%2275%22%20ry%3D%2213%22%2F%3E%3Cellipse%20cx%3D%22182%22%20cy%3D%22350%22%20rx%3D%2243%22%20ry%3D%227%22%2F%3E%3Cellipse%20cx%3D%22950%22%20cy%3D%22490%22%20rx%3D%22100%22%20ry%3D%2215%22%2F%3E%3Cellipse%20cx%3D%22950%22%20cy%3D%22490%22%20rx%3D%2255%22%20ry%3D%227%22%2F%3E%3Cellipse%20cx%3D%221030%22%20cy%3D%2275%22%20rx%3D%2265%22%20ry%3D%2211%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M320%2080l110-4m20%201%2030-2M760%20205l150%203M80%20620l160-5M540%20480l90-2M1040%20365l80%202%22%20stroke%3D%22%23dfc49a%22%20stroke-width%3D%221.5%22%20opacity%3D%22.22%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"),
-    linear-gradient(180deg, #684329, #4b2e1c 45%, #302016);
+    linear-gradient(180deg, #684329, #4b2e1c 45%, #21150e);
   background-size: auto, auto, auto, 100% 100%, auto;
-  box-shadow: inset 0 4px 0 rgba(218,174,111,.4), inset 0 -18px 0 rgba(16,9,5,.65);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, rgba(0,0,0,.45) 12px, #000 64px, #000 86%, rgba(0,0,0,.72) 100%);
+  mask-image: linear-gradient(180deg, transparent 0, rgba(0,0,0,.45) 12px, #000 64px, #000 86%, rgba(0,0,0,.72) 100%);
   transform-origin: 50% 100%;
 }
-.mystic__wood::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(226,185,124,.38) 0 2px, rgba(20,10,5,.65) 2px 6px, transparent 6px calc(100% - 13px), rgba(204,158,101,.25) calc(100% - 13px) calc(100% - 11px), #1b100a calc(100% - 11px)); }
-.mystic__candles { position: absolute; inset: 0 0 auto; height: 0; z-index: 1; pointer-events: none; }
-.mystic__candle { position: absolute; top: -124px; width: 88px; height: 132px; filter: drop-shadow(0 0 15px rgba(246,190,90,.38)); }
-.mystic__candle--left { left: 17%; }
-.mystic__candle--right { right: 17%; transform: scaleX(-1); }
-.mystic__flame { transform-box: fill-box; transform-origin: 50% 100%; animation: mystic-flame 1.8s ease-in-out infinite alternate; }
-@keyframes mystic-flame { 0% { transform: scale(.96,1) rotate(-2deg); opacity: .9; } 50% { transform: scale(1.04,.94) rotate(2deg); opacity: 1; } 100% { transform: scale(1,1.06) rotate(-1deg); opacity: .95; } }
-@keyframes mystic-candlelight { from { opacity: .82; } to { opacity: 1; } }
-.mystic__game { position: relative; text-align: center; max-width: 1000px; margin: 0 auto; }
-.mystic__sub { margin: .85rem 0 0; color: #EDE3CC; font: italic 500 1.15rem/1.3 var(--f-accent); text-shadow: 0 1px 5px #100b08; }
-.mystic #deck-cards {
-  display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
-  --card-w: clamp(105px, min(12vw, 18vh), 160px);
-  gap: 1.15rem clamp(.8rem, 2vw, 1.6rem); max-width: 1000px; padding: 1.65rem .5rem 1.1rem;
+.mystic__wood::before {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, rgba(7,6,6,.9), transparent 18%, transparent 82%, rgba(7,6,6,.9)),
+    linear-gradient(0deg, rgba(7,6,6,.7), transparent 35%);
+}
+.mystic__game { position: relative; width: 100%; text-align: center; max-width: 1000px; margin: 0 auto; }
+.mystic__sub { margin: 0; color: #EDE3CC; font: italic 500 1.2rem/1.3 var(--f-accent); text-shadow: 0 1px 5px #100b08; }
+.mystic #deck-cards, .mystic #deck-cards:not(.is-first) {
+  display: flex; flex-wrap: nowrap; justify-content: center; align-items: center;
+  --card-w: clamp(86px, min(10.5vw, 16.5dvh), 174px);
+  gap: clamp(.8rem, 2vw, 1.6rem); max-width: 1000px; padding: 1.5rem .5rem 1rem;
 }
 .mystic .deck-card { flex: 0 0 var(--card-w); width: var(--card-w); }
-.mystic #deck-cards:not(.is-first) { --card-w: clamp(110px, min(13vw, 18vh), 166px); }
-.mystic .deck-card:nth-child(5) { --fan-r: 10deg; --fan-y: 22px; --fan-x: -10px; z-index: 5; }
-.mystic #deck-cards.is-first .deck-card:nth-child(1) { --fan-r: -10deg; --fan-y: 22px; --fan-x: 10px; }
-.mystic #deck-cards.is-first .deck-card:nth-child(2) { --fan-r: -5deg; --fan-y: 7px; --fan-x: 4px; }
+.mystic .deck-card:nth-child(5) { --fan-r: 8deg; --fan-y: 12px; --fan-x: -6px; z-index: 5; }
+.mystic #deck-cards.is-first .deck-card:nth-child(1) { --fan-r: -8deg; --fan-y: 12px; --fan-x: 6px; }
+.mystic #deck-cards.is-first .deck-card:nth-child(2) { --fan-r: -4deg; --fan-y: 4px; --fan-x: 3px; }
 .mystic #deck-cards.is-first .deck-card:nth-child(3) { --fan-r: 0deg; --fan-y: 0px; --fan-x: 0px; }
-.mystic #deck-cards.is-first .deck-card:nth-child(4) { --fan-r: 5deg; --fan-y: 7px; --fan-x: -4px; }
+.mystic #deck-cards.is-first .deck-card:nth-child(4) { --fan-r: 4deg; --fan-y: 4px; --fan-x: -3px; }
 .mystic__game:has(#deck-cards.has-selection) .mystic__sub { display: none; }
-.mystic.is-entering #deck-cards, .mystic.is-entering .deck__shuffle-row, .mystic.is-entering .deck__form, .mystic.is-entering .deck__result, .mystic.is-entering .deck__retry { animation: mystic-table-cards 2.35s both; }
-.mystic .deck__shuffle-row { margin-top: 0; }
-.mystic .deck__shuffle { color: #EDE3CC; min-height: 38px; padding: .35rem 1rem; }
-.mystic .deck__form { margin-top: 1rem; padding: 1rem; border: 1px solid rgba(216,199,161,.2); border-radius: 16px; background: rgba(12,9,7,.88); text-align: left; }
-.mystic .deck__result, .mystic .deck__retry {
-  margin: 1.1rem auto 0; padding: 1rem 1.2rem; border: 1px solid rgba(216,199,161,.24);
-  border-radius: 16px; background: rgba(12,9,7,.9); gap: .65rem;
+
+/* La carta elegida y sus acciones comparten la mesa sin cubrir a la bruja */
+.mystic__game:has(#deck-form:not([hidden]), #deck-retry:not([hidden]), #deck-result:not([hidden])) {
+  display: grid; grid-template-columns: auto minmax(0, 540px); justify-content: center;
+  align-items: center; gap: clamp(1.5rem, 4vw, 4rem);
 }
-.mystic .deck__retry { display: grid; justify-items: center; max-width: 600px; text-align: center; }
-.mystic .deck__retry .deck__prize { font-size: 1.3rem; }
-.mystic .deck__note { color: rgba(237,227,204,.85); line-height: 1.45; font-size: .8rem; }
-.mystic .deck__status { margin: .5rem auto 0; max-width: fit-content; padding: .35rem .9rem; border-radius: 999px; background: rgba(12,9,7,.85); }
-.mystic.is-compact .mystic__host { height: 145px; }
-.mystic.is-compact .mystic__host .witch-art { width: 160px; height: 160px; margin-left: 50px; }
-.mystic.is-compact #deck-cards { --card-w: clamp(100px, min(11vw, 16vh), 140px); padding-top: 1.3rem; }
+.mystic__game:has(#deck-form:not([hidden]), #deck-retry:not([hidden]), #deck-result:not([hidden])) #deck-cards {
+  --card-w: clamp(80px, min(10vw, 15dvh), 155px); padding: .6rem .5rem;
+}
+.mystic__game:has(#deck-form:not([hidden]), #deck-retry:not([hidden]), #deck-result:not([hidden])) .deck-card:not(.is-selected) { display: none; }
+.mystic .deck-card.is-selected, .mystic #deck-cards.has-selection .deck-card.is-selected { transform: translateY(-3px) rotate(0) scale(1.03); }
+
+.mystic .deck__shuffle-row { margin-top: 0; }
+.mystic .deck__shuffle { color: #EDE3CC; min-height: 34px; padding: .25rem 1rem; }
+.mystic .deck__form {
+  width: 100%; max-width: 540px; margin: 0; padding: 1rem;
+  border: 1px solid rgba(216,199,161,.2); border-radius: 16px;
+  background: rgba(12,9,7,.88); text-align: left;
+}
+.mystic .deck__result, .mystic .deck__retry {
+  width: 100%; max-width: 540px; margin: 0; padding: .85rem 1rem;
+  border: 1px solid rgba(216,199,161,.24); border-radius: 16px;
+  background: rgba(12,9,7,.9); gap: .5rem;
+}
+.mystic .deck__retry { display: grid; justify-items: center; text-align: center; }
+.mystic .deck__prize { font-size: clamp(1.1rem, 1.7vw, 1.45rem); }
+.mystic .deck-card__name { font-size: .65rem; }
+.mystic__game .deck-card__face { padding: .45rem .3rem; }
+.mystic__game .deck-card__front { gap: .3rem; }
+.mystic__game .deck-card__percent { font-size: clamp(1.4rem, 2.6vw, 2rem); }
+.mystic__game .deck-card__detail { max-width: 90%; font-size: .8rem; line-height: 1.1; overflow-wrap: anywhere; }
+.mystic__game .deck-card__code { margin: 0; padding-top: .2rem; font-size: .58rem; letter-spacing: 0; }
+.mystic .deck__note { color: rgba(237,227,204,.85); line-height: 1.35; font-size: .78rem; }
+.mystic .deck__status { margin: .25rem auto 0; max-width: fit-content; padding: .2rem .9rem; border-radius: 999px; background: rgba(12,9,7,.85); }
 span.deck-card__retry:first-child { font: 400 clamp(2rem,5vw,3.6rem)/1 var(--f-title); color: var(--red); }
 
-.mystic__veil { position: absolute; inset: 0; z-index: 30; overflow: hidden; pointer-events: none; }
-.mystic__fog { position: absolute; inset: -25%; opacity: 0; will-change: transform, opacity; }
-.mystic__fog--1 { background: radial-gradient(ellipse 38% 48% at 25% 55%, rgba(216,199,161,.82), transparent 72%), radial-gradient(ellipse 45% 50% at 65% 35%, rgba(180,174,151,.76), transparent 73%), radial-gradient(ellipse 50% 45% at 80% 80%, rgba(216,199,161,.72), transparent 72%); filter: blur(18px); }
-.mystic__fog--2 { background: radial-gradient(ellipse 35% 40% at 50% 60%, rgba(237,227,204,.85), transparent 75%), radial-gradient(ellipse 40% 45% at 15% 25%, rgba(112,126,108,.8), transparent 72%), radial-gradient(ellipse 40% 50% at 85% 40%, rgba(167,90,43,.6), transparent 72%); filter: blur(24px); }
-.mystic__fog--3 { background: radial-gradient(ellipse 30% 22% at 30% 85%, rgba(216,199,161,.35), transparent 72%), radial-gradient(ellipse 35% 25% at 75% 90%, rgba(216,199,161,.3), transparent 72%); filter: blur(16px); }
+.mystic__veil { position: absolute; inset: 0; z-index: 30; overflow: hidden; pointer-events: none; border: 0; }
+.mystic__veil::before {
+  content: ""; position: absolute; inset: 0; opacity: 0;
+  background:
+    radial-gradient(ellipse 45% 40% at 25% 30%, rgba(137,125,105,.95), transparent 100%),
+    radial-gradient(ellipse 50% 45% at 72% 65%, rgba(119,105,87,.95), transparent 100%),
+    radial-gradient(ellipse 40% 35% at 80% 15%, rgba(95,105,96,.9), transparent 100%),
+    #403a32;
+}
+.mystic__fog { position: absolute; inset: -30%; opacity: 0; will-change: transform, opacity; }
+.mystic__fog--1 { background: radial-gradient(ellipse 38% 48% at 25% 55%, rgba(216,199,161,.82), transparent 100%), radial-gradient(ellipse 45% 50% at 65% 35%, rgba(180,174,151,.76), transparent 100%), radial-gradient(ellipse 50% 45% at 80% 80%, rgba(216,199,161,.72), transparent 100%); }
+.mystic__fog--2 { background: radial-gradient(ellipse 35% 40% at 50% 60%, rgba(237,227,204,.85), transparent 100%), radial-gradient(ellipse 40% 45% at 15% 25%, rgba(112,126,108,.8), transparent 100%), radial-gradient(ellipse 40% 50% at 85% 40%, rgba(167,90,43,.6), transparent 100%); }
+.mystic__fog--3 { background: radial-gradient(ellipse 30% 22% at 30% 85%, rgba(216,199,161,.35), transparent 100%), radial-gradient(ellipse 35% 25% at 75% 90%, rgba(216,199,161,.3), transparent 100%); }
 
-.mystic.is-entering { animation: mystic-veil-in .65s ease-out both; }
-.mystic.is-entering .mystic__fog--1 { animation: mystic-fog-left 2.35s ease-in-out both; }
-.mystic.is-entering .mystic__fog--2 { animation: mystic-fog-right 2.35s ease-in-out both; }
-.mystic.is-entering .mystic__camera { animation: mystic-camera 2.35s cubic-bezier(.36,.08,.2,1) both; }
-.mystic.is-entering .mystic__wood { animation: mystic-table 2.35s cubic-bezier(.36,.08,.2,1) both; }
-.mystic.is-entering .mystic__room { animation: mystic-room 2.35s ease-out both; }
-.mystic[open] .mystic__fog--3 { animation: mystic-drift 12s ease-in-out 2.35s infinite alternate; }
-@keyframes mystic-veil-in { from { opacity: 0; } to { opacity: 1; } }
+/* 3,2 s: niebla y revelación de la bruja; después, descenso hacia la mesa */
+.mystic.is-entering .mystic__veil::before { animation: mystic-fog-cover 1.05s ease-in-out both; }
+.mystic.is-entering .mystic__fog--1 { animation: mystic-fog-left 1.05s ease-in-out both; }
+.mystic.is-entering .mystic__fog--2 { animation: mystic-fog-right 1.05s ease-in-out both; }
+.mystic.is-entering .mystic__art-camera { animation: mystic-camera 3.2s cubic-bezier(.36,.08,.2,1) both; }
+.mystic.is-entering .mystic__table { animation: mystic-table 3.2s cubic-bezier(.22,.8,.24,1) both; }
+.mystic[open] .mystic__fog--3 { animation: mystic-drift 12s ease-in-out 3.2s infinite alternate; }
+
+@keyframes mystic-fog-cover {
+  0% { opacity: 0; }
+  28% { opacity: 1; }
+  42% { opacity: .92; }
+  100% { opacity: 0; }
+}
 @keyframes mystic-fog-left {
-  0% { opacity: 0; transform: translate3d(-18%,4%,0) scale(.8); }
-  27% { opacity: 1; transform: translate3d(0,0,0) scale(1.25); }
-  43% { opacity: .95; transform: translate3d(2%,0,0) scale(1.3); }
-  78% { opacity: .3; transform: translate3d(-25%,-3%,0) scale(1.5); }
-  100% { opacity: 0; transform: translate3d(-40%,-5%,0) scale(1.6); }
+  0% { opacity: 0; transform: translate3d(-12%,4%,0) scale(.9); }
+  20% { opacity: 1; transform: translate3d(0,0,0) scale(1.1); }
+  35% { opacity: .9; transform: translate3d(2%,0,0) scale(1.15); }
+  100% { opacity: 0; transform: translate3d(-30%,-3%,0) scale(1.5); }
 }
 @keyframes mystic-fog-right {
-  0% { opacity: 0; transform: translate3d(20%,-3%,0) scale(.75); }
-  30% { opacity: 1; transform: translate3d(0,0,0) scale(1.3); }
-  46% { opacity: .9; transform: translate3d(-2%,2%,0) scale(1.35); }
-  80% { opacity: .25; transform: translate3d(25%,3%,0) scale(1.5); }
-  100% { opacity: 0; transform: translate3d(40%,5%,0) scale(1.65); }
+  0% { opacity: 0; transform: translate3d(12%,-3%,0) scale(.9); }
+  22% { opacity: 1; transform: translate3d(0,0,0) scale(1.1); }
+  36% { opacity: .85; transform: translate3d(-2%,0,0) scale(1.15); }
+  100% { opacity: 0; transform: translate3d(30%,5%,0) scale(1.5); }
 }
 @keyframes mystic-camera {
-  0%,22% { opacity: 0; transform: perspective(1100px) translate3d(0,2%,0) rotateX(0deg) scale(.48); }
-  43% { opacity: 1; transform: perspective(1100px) translate3d(0,-1%,0) rotateX(2deg) scale(.68); }
-  65% { opacity: 1; transform: perspective(1000px) translate3d(0,-3.5%,0) rotateX(9deg) scale(.9); }
-  83% { opacity: 1; transform: perspective(800px) translate3d(0,3.8%,0) rotateX(-5deg) scale(1.035); }
-  100% { opacity: 1; transform: perspective(1100px) translate3d(0,0,0) rotateX(0) scale(1); }
+  0% { opacity: 0; transform: translate3d(0,var(--intro-y, 12dvh),0) scale(.98); }
+  30% { opacity: 1; transform: translate3d(0,var(--intro-y, 12dvh),0) scale(1); }
+  48% { opacity: 1; transform: translate3d(0,calc(var(--intro-y, 12dvh) - 1dvh),0) scale(1.012); }
+  100% { opacity: 1; transform: translate3d(0,0,0) scale(1); }
 }
 @keyframes mystic-table {
-  0% { clip-path: polygon(24% 0,76% 0,100% 100%,0 100%); }
-  65% { clip-path: polygon(18% 0,82% 0,100% 100%,0 100%); }
-  100% { clip-path: polygon(8% 0,92% 0,100% 100%,0 100%); }
+  0%,48% { opacity: 0; transform: translate3d(0,100%,0) perspective(1100px) rotateX(12deg); }
+  65% { opacity: .75; }
+  100% { opacity: 1; transform: translate3d(0,0,0) perspective(1100px) rotateX(0); }
 }
-@keyframes mystic-room { 0%,22% { transform: scale(.8) translateY(4%); } 65% { transform: scale(1.04) translateY(-3%); } 100% { transform: none; } }
-@keyframes mystic-table-cards { 0%,88% { opacity: 0; } 100% { opacity: 1; } }
-@keyframes mystic-drift { from { opacity: .25; transform: translateX(-8%); } to { opacity: .65; transform: translateX(8%); } }
+@keyframes mystic-drift { from { opacity: .12; transform: translateX(-8%); } to { opacity: .35; transform: translateX(8%); } }
 
 /* Segundo destino: la bruja recoge y vuelve a repartir */
 .mystic__swirl { position: absolute; inset: 0; z-index: 15; overflow: hidden; pointer-events: none; opacity: 0; }
@@ -1127,9 +1223,7 @@ span.deck-card__retry:first-child { font: 400 clamp(2rem,5vw,3.6rem)/1 var(--f-t
 .mystic.is-retrying .mystic__swirl i { animation: mystic-spin 1.65s linear both; }
 .mystic.is-retrying .mystic__swirl i:nth-child(2) { animation-direction: reverse; }
 .mystic.is-retrying .mystic__swirl i:nth-child(3) { animation-duration: 2s; }
-.mystic.is-retrying .mystic__host .witch-art { animation: mystic-witch-glow 1.5s ease-in-out both; }
-.mystic.is-retrying .mystic__host .witch-art__hand { animation: mystic-witch-gesture 1.5s ease-in-out both; }
-.mystic.is-retrying .mystic__host-aura { animation: mystic-aura-burst 1.5s ease-in-out both; }
+.mystic[open].is-retrying .mystic__illustration { animation: mystic-witch-glow 1.5s ease-in-out both; }
 @keyframes mystic-swirl {
   0% { opacity: 0; transform: translateX(-65%) scale(.7); }
   25% { opacity: 1; }
@@ -1138,81 +1232,103 @@ span.deck-card__retry:first-child { font: 400 clamp(2rem,5vw,3.6rem)/1 var(--f-t
 }
 @keyframes mystic-spin { from { transform: rotate(0) scale(.6); } to { transform: rotate(540deg) scale(1.25); } }
 @keyframes mystic-witch-glow {
-  0%,100% { filter: drop-shadow(0 8px 18px rgba(0,0,0,.8)); transform: none; }
-  35%,65% { filter: drop-shadow(0 0 12px #F6D27A) drop-shadow(0 0 30px #E0A840) brightness(1.35); transform: translateY(-10px) scale(1.04); }
+  0%,100% { filter: none; transform: translate3d(0,0,0) scale(1); }
+  35%,65% { filter: brightness(1.25) saturate(1.12); transform: translate3d(0,0,0) scale(1.012); }
 }
-@keyframes mystic-witch-gesture { 0%,100% { transform: rotate(0); } 35% { transform: rotate(-30deg) translateY(-10px); } 70% { transform: rotate(15deg) translateX(-8px); } }
-@keyframes mystic-aura-burst { 0%,100% { opacity: 1; transform: scale(1); } 45% { opacity: 1; transform: scale(1.8); background: radial-gradient(circle, rgba(246,210,122,.75), rgba(224,168,64,.25) 42%, transparent 70%); } }
+
+@media (min-width: 601px) and (max-width: 1000px) {
+  .mystic__room { --art-w: min(130vw, 150dvh); }
+  .mystic__art-camera {
+    left: max(calc((100vw - var(--art-w)) * .5), min(0px, calc(50vw - var(--art-w) * .5975)));
+  }
+  .mystic #deck-cards, .mystic #deck-cards:not(.is-first) { --card-w: clamp(80px, min(14vw, 16dvh), 150px); gap: .8rem; }
+}
 
 @media (max-width: 600px) {
   .witch-fab {
     left: max(.6rem, env(safe-area-inset-left)); bottom: max(.6rem, env(safe-area-inset-bottom));
-    flex-direction: column; gap: 0; width: 64px; padding: 0 0 5px;
-    border-radius: 20px; background: linear-gradient(180deg, rgba(20,14,11,.65), rgba(12,10,8,.95));
+    flex-direction: column; gap: 2px; width: 62px; padding: 0; background: none;
   }
-  .witch-fab__art { width: 62px; height: 62px; margin: -5px 0 -3px; }
-  .witch-fab__label { font-size: 0; max-width: none; text-align: center; line-height: 1; }
-  .witch-fab__label::after { content: "Tu carta"; font-size: .88rem; line-height: 1; }
-  .witch-fab.has-prize .witch-fab__label::after { content: "Tu código"; font-size: .8rem; }
+  .witch-fab__art { width: 60px; height: 60px; margin: 0; }
+  .witch-fab__label { font-size: 0; max-width: none; text-align: center; line-height: 1; padding: 3px 7px; }
+  .witch-fab__label::after { content: "Tu carta"; font-size: .82rem; line-height: 1; }
+  .witch-fab.has-prize .witch-fab__label::after { content: "Tu código"; font-size: .78rem; }
   body:has(.witch-fab) .bean.is-docked { left: calc(max(.6rem, env(safe-area-inset-left)) + 82px); }
-  .mystic { padding: max(.5rem, env(safe-area-inset-top)) .5rem max(.5rem, env(safe-area-inset-bottom)); }
-  .mystic__scene { border-radius: 18px; }
-  .mystic__close { top: .5rem; right: .5rem; margin: .5rem .5rem -3.25rem 0; }
-  .mystic__room { height: 280px; }
-  .mystic__head { padding: 1rem 3.3rem 0 1rem; }
-  .mystic__head .kicker { font-size: .6rem; margin-bottom: .2rem; }
-  .mystic__head h2 { font-size: 1.35rem; }
-  .mystic__host { width: 128px; height: 108px; margin-bottom: -8px; }
-  .mystic__host .witch-art { width: 128px; height: 128px; }
-  .mystic.is-compact .mystic__host { height: 70px; }
-  .mystic.is-compact .mystic__host .witch-art { width: 94px; height: 94px; margin-left: 17px; }
-  .mystic__table { padding: 0 .65rem 1.2rem; }
-  .mystic__wood { clip-path: polygon(5% 0,95% 0,100% 100%,0 100%); }
-  .mystic__candle { width: 57px; height: 85px; top: -78px; }
-  .mystic__candle--left { left: 8%; }
-  .mystic__candle--right { right: 8%; }
-  .mystic__sub { font-size: 1rem; margin-top: .65rem; padding-inline: 1rem; }
-  .mystic #deck-cards, .mystic #deck-cards:not(.is-first), .mystic.is-compact #deck-cards {
-    --card-w: min(25vw, 100px); gap: .8rem .7rem; padding: 1rem .2rem .65rem;
+
+  .mystic__close { top: max(.5rem, env(safe-area-inset-top)); left: .5rem; }
+  .mystic__room { --art-w: 129.5vw; --intro-y: 10dvh; }
+  .mystic__art-camera {
+    top: 15dvh;
+    left: calc(50vw - var(--art-w) * .5975);
+    -webkit-mask-image: none; mask-image: none;
   }
-  .mystic.is-compact #deck-cards { --card-w: min(21vw, 84px); }
-  .mystic #deck-cards:not(.is-first) { --card-w: min(22vw, 90px); max-width: 100%; }
-  .mystic #deck-cards.is-first { max-width: 100%; }
+  .mystic__parallax {
+    -webkit-mask-image: linear-gradient(90deg, #000, #000);
+    mask-image: linear-gradient(90deg, #000, #000);
+  }
+  .mystic__illustration, .mystic__art-camera .mystic__illustration {
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 7%, #000 65%, rgba(0,0,0,.6) 79%, transparent 100%);
+    mask-image: linear-gradient(180deg, transparent 0%, #000 7%, #000 65%, rgba(0,0,0,.6) 79%, transparent 100%);
+  }
+  .mystic__glow { width: 65%; }
+  .mystic__glow--left { left: -28%; }
+  .mystic__glow--right { right: -5%; }
+
+  .mystic__table { min-height: 34dvh; padding: 1rem .5rem max(1rem, env(safe-area-inset-bottom)); }
+  .mystic__sub { font-size: 1.02rem; margin-top: 0; padding-inline: .4rem; }
+  .mystic #deck-cards, .mystic #deck-cards:not(.is-first), .mystic.is-compact #deck-cards {
+    --card-w: min(17.2vw, 100px); gap: 6px; padding: 1.35rem .15rem 1rem;
+  }
   .mystic .deck-card { border-radius: 9px; }
   .mystic .deck-card__face { padding: .4rem .2rem; border-radius: 9px; }
   .mystic .deck-card__face::before { inset: 4px; border-radius: 5px; }
   .mystic .deck-card__corner { font-size: .5rem; line-height: 1; padding: 0; }
-  .mystic .deck-card__name { font-size: .48rem; letter-spacing: .06em; }
+  .mystic .deck-card__name { font-size: .43rem; letter-spacing: .03em; }
   .mystic .deck-card__seal { box-shadow: 0 0 0 2px rgba(224,168,64,.08), 0 0 0 3px rgba(224,168,64,.28); }
   .mystic .deck-card__front { gap: .2rem; }
-  .mystic .deck-card__percent { font-size: 1.5rem; }
+  .mystic .deck-card__percent { font-size: 1.35rem; }
   .mystic .deck-card__detail { font-size: .72rem; line-height: 1.05; }
-  .mystic .deck-card__code { margin: 0; padding-top: .2rem; font-size: .48rem; letter-spacing: 0; }
+  .mystic .deck-card__code { margin: 0; padding-top: .2rem; font-size: .52rem; letter-spacing: 0; }
   .mystic .deck-card, .mystic #deck-cards.is-first .deck-card { --fan-y: 3px; --fan-x: 0px; }
   .mystic #deck-cards .deck-card:nth-child(odd) { --fan-r: -3deg; }
   .mystic #deck-cards .deck-card:nth-child(even) { --fan-r: 3deg; }
-  .mystic .deck-card.is-selected, .mystic #deck-cards.has-selection .deck-card.is-selected { transform: translateY(-7px) rotate(0) scale(1.04); }
-  .mystic .deck__form { padding: .8rem; }
-  .mystic .deck__result, .mystic .deck__retry { padding: .85rem .7rem; }
-  .mystic .deck__code-row { gap: .5rem; }
-  .mystic .deck__code { font-size: 1rem; padding: .45rem .65rem; }
-  .mystic .deck__links { gap: .5rem; }
-  .mystic .deck__result .btn, .mystic .deck__retry .btn { min-height: 44px; padding: .65rem 1rem; font-size: .68rem; letter-spacing: .06em; }
+  .mystic #deck-cards:not(.is-first) { --card-w: min(21vw, 112px); gap: 10px; }
+
+  .mystic__game:has(#deck-form:not([hidden]), #deck-retry:not([hidden]), #deck-result:not([hidden])) {
+    grid-template-columns: 76px minmax(0, 1fr); gap: .7rem;
+  }
+  .mystic .mystic__game:has(#deck-form:not([hidden]), #deck-retry:not([hidden]), #deck-result:not([hidden])) #deck-cards {
+    --card-w: 74px; padding: .3rem 0;
+  }
+  .mystic .deck-card.is-selected, .mystic #deck-cards.has-selection .deck-card.is-selected { transform: none; }
+  .mystic .deck__form { grid-template-columns: 1fr; gap: .45rem; padding: .7rem; }
+  .mystic .deck__form > .btn { margin-top: 0; }
+  .mystic .deck__result, .mystic .deck__retry { padding: .7rem; gap: .45rem; }
+  .mystic .deck__prize { font-size: 1.08rem; line-height: 1.2; }
+  .mystic .deck__code-row { gap: .4rem; }
+  .mystic .deck__code { font-size: 1rem; padding: .35rem .5rem; }
+  .mystic .deck__links { gap: .4rem; }
+  .mystic .deck__form .btn, .mystic .deck__result .btn, .mystic .deck__retry .btn {
+    min-height: 42px; padding: .55rem .65rem; font-size: .64rem; letter-spacing: .04em;
+  }
+  .mystic .deck__note { font-size: .7rem; }
 }
 
-@media (max-height: 760px) and (min-width: 601px) {
-  .mystic__head { padding-top: .7rem; }
-  .mystic__host, .mystic.is-compact .mystic__host { height: 95px; }
-  .mystic__host .witch-art, .mystic.is-compact .mystic__host .witch-art { width: 120px; height: 120px; margin-left: 50px; }
-  .mystic__candle { width: 60px; height: 90px; top: -84px; }
-  .mystic #deck-cards, .mystic #deck-cards:not(.is-first), .mystic.is-compact #deck-cards { --card-w: clamp(88px, 17vh, 125px); padding-top: 1rem; padding-bottom: .6rem; }
+@media (max-height: 700px) {
+  .mystic #deck-cards, .mystic #deck-cards:not(.is-first) { --card-w: clamp(65px, 16dvh, 112px); padding-top: .7rem; padding-bottom: .5rem; }
+  .mystic__table { padding-top: .6rem; padding-bottom: .6rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .witch-fab, .witch-fab:hover { transition: none; translate: none; }
-  .witch-fab *, .witch-fab *::before, .mystic, .mystic *, .mystic *::before, .mystic *::after { animation: none !important; }
+  .witch-fab *, .witch-fab *::before, .witch-fab *::after,
+  .mystic, .mystic *, .mystic *::before, .mystic *::after,
+  .mystic[open] *, .mystic[open] *::before, .mystic[open] *::after {
+    animation: none !important; transition: none !important;
+  }
   .mystic__veil { display: none; }
-  .mystic.is-entering #deck-cards { opacity: 1; }
+  .mystic__embers { display: none; }
+  .mystic__parallax { transform: none; }
 }
 
 @media (max-width: 600px) {

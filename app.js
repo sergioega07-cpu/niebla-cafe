@@ -1624,7 +1624,7 @@
           game.inert = false;
           box.classList.remove("is-waiting");
           if (!won && selected < 0 && !retryPending) deal();
-        }, 2350);
+        }, 3200);
       } else {
         box.classList.remove("is-waiting");
         if (retryPending && !retryReady) {
@@ -1653,6 +1653,29 @@
     }
     function revealResultIfDone() {
       if (won && result.hidden) revealResult();
+    }
+
+    const illustration = $(".mystic__illustration", mystic);
+    const parallax = $(".mystic__parallax", mystic);
+    openers.forEach(o => {
+      const preload = () => {
+        if (illustration && illustration.loading !== "eager") illustration.loading = "eager";
+      };
+      ["pointerenter", "pointerdown", "focus"].forEach(type => o.addEventListener(type, preload, { once: true, passive: true }));
+      o.addEventListener("click", preload);
+    });
+    if (canHover && !reduceMotion && parallax) {
+      mystic.addEventListener("pointermove", (e) => {
+        if (e.pointerType !== "mouse" || !mystic.open) return;
+        const x = (e.clientX / window.innerWidth - .5) * -10;
+        const y = (e.clientY / window.innerHeight - .5) * 6;
+        parallax.style.setProperty("--mystic-x", x.toFixed(2) + "px");
+        parallax.style.setProperty("--mystic-y", y.toFixed(2) + "px");
+      }, { passive: true });
+      mystic.addEventListener("pointerleave", () => {
+        parallax.style.setProperty("--mystic-x", "0px");
+        parallax.style.setProperty("--mystic-y", "0px");
+      });
     }
 
     openers.forEach(o => o.addEventListener("click", () => openDeck(o)));
