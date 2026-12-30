@@ -30,7 +30,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" href="assets/fonts/amarante.woff2" as="font" type="font/woff2" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261230a">
+  <link rel="stylesheet" href="styles.css?v=20261230b">
   <script>document.documentElement.classList.add("js")</script>
 
   <script type="application/ld+json">
@@ -405,6 +405,36 @@
       </div>
     </section>
 
+    <!-- BARAJA: descuento de Niebla -->
+    <section id="baraja" class="section deck" aria-labelledby="deck-title">
+      <div class="wrap">
+        <header class="section__head section__head--center">
+          <p class="kicker">La baraja de Niebla</p>
+          <h2 id="deck-title">Elige una carta y descubre tu descuento</h2>
+          <p class="section__sub">Cuatro cartas guardan un secreto. Deja que la intuición elija la tuya.</p>
+        </header>
+        <div class="deck__cards" id="deck-cards"></div>
+        <div class="deck__shuffle-row" id="deck-shuffle-row"><button type="button" class="deck__shuffle" id="deck-shuffle"><span aria-hidden="true">↻</span> Barajar de nuevo</button></div>
+        <form class="deck__form" id="deck-form" novalidate hidden>
+          <div class="field">
+            <label for="deck-email"><span>Correo</span></label>
+            <input type="email" id="deck-email" name="email" autocomplete="email" inputmode="email" placeholder="tu@correo.cl" maxlength="120" required aria-describedby="deck-email-err deck-privacy">
+            <p class="field__err" id="deck-email-err" aria-live="polite"></p>
+          </div>
+          <button type="submit" class="btn btn--primary">Revelar mi carta</button>
+          <p class="deck__note" id="deck-privacy">Un intento por persona. Te enviaremos tu código a este correo.</p>
+        </form>
+        <div class="deck__result" id="deck-result" aria-live="polite" hidden>
+          <p class="deck__prize" id="deck-prize"></p>
+          <div class="deck__code-row"><strong class="deck__code" id="deck-code"></strong><button type="button" class="btn btn--ghost" id="deck-copy">Copiar código</button></div>
+          <p class="deck__note" id="deck-redeem">Envía tu código por WhatsApp junto con tu pedido desde nieblacoffee.cl o al reservar tu Atelier de Niebla. Carlos te confirmará el descuento.</p>
+          <div class="deck__links"><button type="button" class="btn btn--primary" id="deck-use" hidden>Usar en mi carrito</button><a class="btn btn--primary" id="deck-wa" href="https://wa.me/56940220026" target="_blank" rel="noopener">Canjear por WhatsApp</a></div>
+          <p class="deck__note">Válido un premio por correo. Si ya habías participado, se mantiene el premio que recibiste la primera vez.</p>
+          <p class="sr-only" id="deck-copy-status" role="status"></p>
+        </div>
+      </div>
+    </section>
+
     <!-- CONTACTO: siempre visible -->
     <section id="contacto" class="section contact">
       <div class="wrap contact__inner reveal">
@@ -445,6 +475,14 @@
       <button type="button" class="cart-rec" id="cart-rec" hidden></button>
       <button type="button" class="cart-requiz" id="cart-requiz" hidden>Hacer el quiz de nuevo</button>
       <p class="cart__empty" id="cart-empty">Tu caldero está vacío.<br><a href="#cafe" data-close-cart>Ver cafés disponibles</a></p>
+      <form class="discount" id="discount-form" novalidate hidden>
+        <label for="discount-code">Código de descuento</label>
+        <div class="discount__control">
+          <input type="text" id="discount-code" name="discount" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Ej: NIEBLA10" maxlength="30" aria-describedby="discount-status">
+          <button type="submit" class="btn btn--ghost" id="discount-button">Aplicar</button>
+        </div>
+        <p class="discount__status" id="discount-status" role="status" aria-live="polite"></p>
+      </form>
       <form class="checkout" id="checkout" novalidate>
         <h3 class="checkout__title">Tus datos</h3>
           <div class="field">
@@ -527,6 +565,14 @@
             <p class="ship__note">El costo de despacho se coordina por WhatsApp.</p>
           </div>
         </div>
+        <div class="field field--full" role="group" aria-labelledby="co-birthday-label">
+            <label id="co-birthday-label" for="co-birthday-day"><span>Cumpleaños (día y mes) <em>(opcional)</em></span></label>
+            <div class="birthday">
+              <div class="select"><select id="co-birthday-day" name="birthday-day" autocomplete="bday-day" aria-label="Día de cumpleaños" aria-describedby="co-birthday-err"><option value="">Día</option><option value="01">1</option><option value="02">2</option><option value="03">3</option><option value="04">4</option><option value="05">5</option><option value="06">6</option><option value="07">7</option><option value="08">8</option><option value="09">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option><option value="31">31</option></select></div>
+              <div class="select"><select id="co-birthday-month" name="birthday-month" autocomplete="bday-month" aria-label="Mes de cumpleaños" aria-describedby="co-birthday-err"><option value="">Mes</option><option value="01">Ene</option><option value="02">Feb</option><option value="03">Mar</option><option value="04">Abr</option><option value="05">May</option><option value="06">Jun</option><option value="07">Jul</option><option value="08">Ago</option><option value="09">Sep</option><option value="10">Oct</option><option value="11">Nov</option><option value="12">Dic</option></select></div>
+            </div>
+            <p class="field__err" id="co-birthday-err" aria-live="polite"></p>
+          </div>
         <section class="pago" id="pago" aria-labelledby="pago-title" hidden>
           <h3 class="checkout__title" id="pago-title">Forma de pago</h3>
           <fieldset class="checkout__tipo">
@@ -557,7 +603,11 @@
       </form>
     </div>
     <footer class="cart__foot" id="cart-foot">
-      <div class="cart__total"><span>Total</span><strong id="cart-total">$0</strong></div>
+      <div class="cart__breakdown" id="cart-breakdown" aria-live="polite" hidden>
+        <div><span>Subtotal</span><span id="cart-subtotal">$0</span></div>
+        <div class="cart__discount"><span>Descuento <span id="cart-discount-label"></span></span><span id="cart-discount">$0</span></div>
+      </div>
+      <div class="cart__total"><span id="cart-total-label">Total</span><strong id="cart-total">$0</strong></div>
       <p class="cart__status" id="cart-status" aria-live="polite"></p>
       <a class="btn btn--primary btn--block" id="cart-send" href="https://wa.me/56940220026" target="_blank" rel="noopener" aria-describedby="cart-status">Enviar pedido por WhatsApp</a>
       <p class="cart__hint">No se cobra nada aquí. Carlos confirma stock, pago y envío por WhatsApp.</p>
@@ -576,6 +626,6 @@
     </div>
   </dialog>
 
-  <script src="app.js?v=20261230a" defer></script>
+  <script src="app.js?v=20261230b" defer></script>
 </body>
 </html>

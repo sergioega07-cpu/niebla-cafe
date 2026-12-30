@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qOhFsq0QMV2REqNwk5hGH5bZE9SkX6gt6yeyKdYPv+U='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://docs.google.com https://*.googleusercontent.com https://script.google.com; manifest-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self' https://wa.me https://api.whatsapp.com; upgrade-insecure-requests">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Club de Niebla · Niebla</title>
+  <meta name="description" content="Registra tu correo y tu cumpleaños en el Club de Niebla.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#080605">
+  <link rel="icon" href="assets/niebla-emblema-solido.svg" type="image/svg+xml">
+  <link rel="canonical" href="https://nieblacoffee.cl/club.html">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=20261230b">
+  <script src="club.js?v=20261230b" defer></script>
+</head>
+<body>
+  <div class="atmos" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+  <main class="club">
+    <a class="nav__brand club__brand" href="https://nieblacoffee.cl" aria-label="Niebla, ir al inicio">
+      <img src="assets/niebla-emblema.svg" alt="" width="42" height="44">
+      <span>Niebla</span>
+    </a>
+    <section class="card club__card" aria-labelledby="club-title">
+      <header class="club__head">
+        <p class="kicker">Club de Niebla</p>
+        <h1 id="club-title">Gracias por ser parte de la magia</h1>
+        <p class="section__sub">Si ya compraste en Niebla, déjanos tus datos para escribirte y recordar tu cumpleaños.</p>
+      </header>
+      <form class="club__form" id="club-form" novalidate>
+        <div class="field">
+          <label for="club-name"><span>Nombre</span></label>
+          <input type="text" id="club-name" name="nombre" autocomplete="name" placeholder="Ej: Morgana" maxlength="80" required aria-describedby="club-name-err">
+          <p class="field__err" id="club-name-err" aria-live="polite"></p>
+        </div>
+        <div class="field">
+          <label for="club-phone"><span>WhatsApp</span></label>
+          <input type="tel" id="club-phone" name="whatsapp" autocomplete="tel" inputmode="tel" placeholder="+56 9 1234 5678" maxlength="20" required aria-describedby="club-phone-err">
+          <p class="field__err" id="club-phone-err" aria-live="polite"></p>
+        </div>
+        <div class="field">
+          <label for="club-email"><span>Correo</span></label>
+          <input type="email" id="club-email" name="correo" autocomplete="email" inputmode="email" placeholder="tu@correo.cl" maxlength="120" required aria-describedby="club-email-err">
+          <p class="field__err" id="club-email-err" aria-live="polite"></p>
+        </div>
+        <div class="field field--full" role="group" aria-labelledby="club-birthday-label">
+            <label id="club-birthday-label" for="club-birthday-day"><span>Cumpleaños (día y mes)</span></label>
+            <div class="birthday">
+              <div class="select"><select id="club-birthday-day" name="birthday-day" autocomplete="bday-day" aria-label="Día de cumpleaños" aria-describedby="club-birthday-err" required><option value="">Día</option><option value="01">1</option><option value="02">2</option><option value="03">3</option><option value="04">4</option><option value="05">5</option><option value="06">6</option><option value="07">7</option><option value="08">8</option><option value="09">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option><option value="31">31</option></select></div>
+              <div class="select"><select id="club-birthday-month" name="birthday-month" autocomplete="bday-month" aria-label="Mes de cumpleaños" aria-describedby="club-birthday-err" required><option value="">Mes</option><option value="01">Ene</option><option value="02">Feb</option><option value="03">Mar</option><option value="04">Abr</option><option value="05">May</option><option value="06">Jun</option><option value="07">Jul</option><option value="08">Ago</option><option value="09">Sep</option><option value="10">Oct</option><option value="11">Nov</option><option value="12">Dic</option></select></div>
+            </div>
+            <p class="field__err" id="club-birthday-err" aria-live="polite"></p>
+          </div>
+        <p class="club__error club__status" id="club-status" role="status"></p>
+        <button type="submit" class="btn btn--primary btn--block" id="club-submit">Guardar mis datos</button>
+        <p class="club__note">Usaremos tus datos para enviarte saludos de cumpleaños y novedades de Niebla. Puedes pedir que los corrijamos o eliminemos escribiendo a <a href="https://wa.me/56940220026" target="_blank" rel="noopener">Niebla por WhatsApp</a>.</p>
+      </form>
+      <div class="club__done" id="club-done" role="status" tabindex="-1" hidden>
+        <span class="club__star" aria-hidden="true">✦</span>
+        <h2>¡Gracias por registrarte!</h2>
+        <p id="club-done-text">Enviamos tus datos a Niebla. Nos vemos en tu próxima taza de café.</p>
+      </div>
+    </section>
+    <a class="club__back" href="https://nieblacoffee.cl">← Volver a nieblacoffee.cl</a>
+    <noscript><p class="club__note">Activa JavaScript para registrar tus datos.</p></noscript>
+  </main>
+  <footer class="footer">
+    <p>Niebla · Tostaduría mágica · Machalí, Chile</p>
+    <p class="footer__small">Niebla Roasters SpA · RUT 78.108.362-3</p>
+  </footer>
+</body>
+</html>

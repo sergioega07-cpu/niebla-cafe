@@ -26,7 +26,15 @@
   const CART_KEY = "niebla-carrito-v1";
   const NAME_KEY = "niebla-nombre-v1";
   const SITE_URL = "https://nieblacoffee.cl/";
+  // Mantener los mismos premios en BARAJA_PREMIOS de apps-script/clientes.gs
+  const BARAJA_PREMIOS = [
+    { premio: "10 % de descuento en tu primera compra", codigo: "NIEBLA10", corto: "10 %", detalle: "en tu primera compra" },
+    { premio: "15 % de descuento en tu primera compra", codigo: "NIEBLA15", corto: "15 %", detalle: "en tu primera compra" },
+    { premio: "10 % de descuento en Atelier de Niebla", codigo: "ATELIER10", corto: "10 %", detalle: "en Atelier de Niebla" },
+    { premio: "20 % de descuento en Atelier de Niebla", codigo: "ATELIER20", corto: "20 %", detalle: "en Atelier de Niebla" },
+  ];
 
+  const DESCUENTOS_CARRITO = { NIEBLA10: 10, NIEBLA15: 15 }; // descuentos de primera compra sobre el subtotal de productos
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -345,6 +353,17 @@
   }
 
   const cartTotal = () => cart.reduce((s, i) => s + i.precio * i.qty, 0);
+  const DISCOUNT_KEY = "niebla-descuento-v1";
+  const normalizeCode = (v) => String(v || "").replace(/\s+/g, "").toUpperCase();
+  const cartDiscountRate = (code) => Object.prototype.hasOwnProperty.call(DESCUENTOS_CARRITO, code) ? DESCUENTOS_CARRITO[code] : 0;
+  let discountCode = "";
+  try { const savedCode = normalizeCode(sessionStorage.getItem(DISCOUNT_KEY)); if (cartDiscountRate(savedCode)) discountCode = savedCode; } catch { /* */ }
+  function orderTotals() {
+    const subtotal = cartTotal();
+    const rate = cart.length ? cartDiscountRate(discountCode) : 0;
+    const descuento = Math.round(subtotal * rate / 100);
+    return { subtotal, rate, descuento, total: subtotal - descuento };
+  }
   const cartCount = () => cart.reduce((s, i) => s + i.qty, 0);
 
   /* ---------- Checkout: datos del cliente ---------- */
@@ -383,8 +402,15 @@
   const val = (id) => co(id).value.trim();
 
   const pago = () => (tipo() === "envio" ? "transferencia" : (($("input[name=pago]:checked") || {}).value || ""));
+  function birthdayValue() {
+    const d = co("birthday-day").value, m = co("birthday-month").value;
+    if (!d || !m) return "";
+    const days = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    return +d <= days[+m - 1] ? d + "-" + m : "";
+  }
   function errorsFor() {
     const e = baseErrors();
+    if ((co("birthday-day").value || co("birthday-month").value) && !birthdayValue()) e.birthday = "Elige un día y un mes válidos, o deja ambos vacíos.";
     if (!Object.keys(e).length && !pago()) e.pago = "Elige cómo vas a pagar.";
     return e;
   }
@@ -409,12 +435,17 @@
   }
   function showErrors(all = false) {
     const e = errorsFor();
-    for (const k of ["name", "tipo", "pago", ...SHIP_FIELDS]) {
+    for (const k of ["name", "tipo", "pago", "birthday", ...SHIP_FIELDS]) {
       const err = $("#co-" + k + "-err"); if (!err) continue;
       const show = (all || touched.has(k)) && e[k];
       err.textContent = show ? e[k] : "";
-      const inp = co(k);
-      if (inp) inp.setAttribute("aria-invalid", show ? "true" : "false");
+      if (k === "birthday") {
+        co("birthday-day").setAttribute("aria-invalid", show ? "true" : "false");
+        co("birthday-month").setAttribute("aria-invalid", show ? "true" : "false");
+      } else {
+        const inp = co(k);
+        if (inp) inp.setAttribute("aria-invalid", show ? "true" : "false");
+      }
     }
     return e;
   }
@@ -424,6 +455,7 @@
   function saveForm() {
     const d = { tipo: tipo(), pago: ($("input[name=pago]:checked") || {}).value || "" };
     for (const k of SHIP_FIELDS) d[k] = co(k).value;
+    for (const k of ["birthday-day", "birthday-month"]) d[k] = co(k).value;
     try { localStorage.setItem(NAME_KEY, co("name").value); } catch { /* modo privado */ }
     try { sessionStorage.setItem(FORM_KEY, JSON.stringify(d)); } catch { /* modo privado */ }
   }
@@ -434,7 +466,7 @@
     d = d || {};
     try { const n = localStorage.getItem(NAME_KEY); if (n) d.name = n; } catch { /* */ }
     if (d.name) co("name").value = d.name;
-    for (const k of SHIP_FIELDS) if (d[k] != null && d[k] !== "") co(k).value = d[k];
+    for (const k of [...SHIP_FIELDS, "birthday-day", "birthday-month"]) if (d[k] != null && d[k] !== "") co(k).value = d[k];
     const r = d.tipo && $(`input[name=tipo][value="${CSS.escape(d.tipo)}"]`); if (r) r.checked = true;
     const pg = d.pago && $(`input[name=pago][value="${CSS.escape(d.pago)}"]`); if (pg) pg.checked = true;
   }
@@ -489,7 +521,12 @@
       L.push(`  Formato: ${i.formato} · Molienda: ${i.molienda}`);
       L.push(`  Cantidad: ${i.qty} · Subtotal: ${clp(i.precio * i.qty)}`);
     }
-    L.push("", `*Total: ${clp(cartTotal())}*`, "");
+    const totals = orderTotals();
+    if (totals.rate) {
+      L.push("", `Subtotal: ${clp(totals.subtotal)}`, `Código de descuento: ${discountCode}`,
+        `Descuento -${totals.rate} % (${discountCode}): -${clp(totals.descuento)}`,
+        `*Total con descuento: ${clp(totals.total)}*`, "");
+    } else L.push("", `*Total: ${clp(cartTotal())}*`, "");
     const t = tipo();
     L.push(`Tipo de pedido: ${t === "envio" ? "Envío a domicilio" : "Retiro en tienda"}`);
     L.push(`Nombre: ${val("name")}`);
@@ -529,7 +566,14 @@
     $("#cart-empty").hidden = n > 0;
     $("#cart-foot").hidden = n === 0;
     $("#checkout").hidden = n === 0;
-    $("#cart-total").textContent = clp(cartTotal());
+    const totals = orderTotals();
+    $("#cart-total").textContent = clp(totals.total);
+    $("#cart-total-label").textContent = totals.rate ? "Total a pagar" : "Total";
+    $("#cart-breakdown").hidden = !totals.rate;
+    $("#cart-subtotal").textContent = clp(totals.subtotal);
+    $("#cart-discount-label").textContent = totals.rate ? `-${totals.rate} % (${discountCode})` : "";
+    $("#cart-discount").textContent = totals.rate ? "-" + clp(totals.descuento) : "";
+    $("#discount-form").hidden = !cart.length;
     const count = $("#cart-count"); count.hidden = n === 0; count.textContent = n;
     $("#cart-open").setAttribute("aria-label", n ? `Abrir carrito (${n} productos)` : "Abrir carrito");
     updateSendLink();
@@ -563,6 +607,53 @@
     }
     saveCart(); renderCart();
   });
+  /* ---------- Código de descuento ---------- */
+  const discountInput = $("#discount-code"), discountButton = $("#discount-button"), discountStatus = $("#discount-status");
+  function showDiscountState(message = "", kind = "") {
+    discountInput.readOnly = !!discountCode;
+    discountButton.textContent = discountCode ? "Quitar" : "Aplicar";
+    discountInput.setAttribute("aria-invalid", kind === "error" ? "true" : "false");
+    discountStatus.textContent = message;
+    discountStatus.dataset.kind = kind;
+  }
+  function storeDiscount() {
+    try { if (discountCode) sessionStorage.setItem(DISCOUNT_KEY, discountCode); else sessionStorage.removeItem(DISCOUNT_KEY); } catch { /* */ }
+  }
+  function applyDiscount(value) {
+    const code = normalizeCode(value);
+    if (cartDiscountRate(code)) {
+      discountCode = code;
+      discountInput.value = code;
+      showDiscountState(`Código aplicado: ${cartDiscountRate(code)} % de descuento en tu primera compra.`, "ok");
+      storeDiscount();
+      renderCart();
+      return true;
+    }
+    if (code === "ATELIER10" || code === "ATELIER20") {
+      showDiscountState("Este código aplica para reservar un Atelier de Filtrados o un Atelier de Espresso por WhatsApp, no para las bolsas del carrito.", "info");
+    } else {
+      showDiscountState(code ? "Ese código de descuento no es válido." : "Escribe un código de descuento.", "error");
+    }
+    return false;
+  }
+  $("#discount-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (discountCode) {
+      discountCode = "";
+      discountInput.value = "";
+      showDiscountState("Código quitado.", "");
+      storeDiscount(); renderCart();
+      discountInput.focus({ preventScroll: true });
+    } else applyDiscount(discountInput.value);
+  });
+  discountInput.addEventListener("input", () => {
+    if (!discountCode) showDiscountState();
+  });
+  if (discountCode) {
+    discountInput.value = discountCode;
+    showDiscountState(`Código aplicado: ${cartDiscountRate(discountCode)} % de descuento en tu primera compra.`, "ok");
+  }
+
   const form = $("#checkout");
   loadForm(); syncShip({ animate: false });
   form.addEventListener("submit", (e) => e.preventDefault());
@@ -580,7 +671,8 @@
     syncPago(); saveForm(); showErrors(); updateSendLink();
   });
   form.addEventListener("focusout", (e) => {
-    const k = (e.target.id || "").replace(/^co-/, ""); if (!k) return;
+    let k = (e.target.id || "").replace(/^co-/, ""); if (!k) return;
+    if (k === "birthday-day" || k === "birthday-month") k = "birthday";
     if (k === "phone" && e.target.value) e.target.value = formatPhone(e.target.value);
     touched.add(k); showErrors(); updateSendLink();
   });
@@ -590,7 +682,7 @@
     const keys = Object.keys(errs);
     if (keys.length) {
       e.preventDefault(); updateSendLink();
-      const first = keys[0] === "tipo" ? $("input[name=tipo]") : keys[0] === "pago" ? $("input[name=pago]:not(:disabled)") : co(keys[0]);
+      const first = keys[0] === "tipo" ? $("input[name=tipo]") : keys[0] === "pago" ? $("input[name=pago]:not(:disabled)") : keys[0] === "birthday" ? co("birthday-day") : co(keys[0]);
       if (first) { first.focus({ preventScroll: true }); first.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" }); }
       return;
     }
@@ -1159,8 +1251,205 @@
     const wa = tipo() === "envio" && phoneValid(val("phone")) ? "56" + phoneDigits(val("phone")) : (saved.whatsapp || "");
     const rec = saved.cafe_recomendado ? productById(saved.cafe_recomendado) : null;
     sendCliente({ tipo: "pedido", nombre: val("name"), whatsapp: wa, respuestas: saved.respuestas || "", cafe_recomendado: rec ? rec.nombre : "",
+      correo: tipo() === "envio" ? val("email") : "", cumpleanos: birthdayValue(),
+      ...(orderTotals().rate ? { codigo_descuento: discountCode } : {}),
       cafe: cart.map((i) => `${i.nombre} ${i.formato} x${i.qty}`).join("; "), molienda: [...new Set(cart.map((i) => i.molienda))].join("; ") });
   }
+
+  /* ---------- Baraja de descuentos ---------- */
+  (function () {
+    const box = $("#deck-cards"), formDeck = $("#deck-form"), result = $("#deck-result");
+    if (!box || !formDeck) return;
+    const KEY = "niebla-baraja-v1";
+    const input = $("#deck-email");
+    let selected = -1, won = null, timer = null;
+
+    const deck = BARAJA_PREMIOS.map((p, i) => i);
+    function shuffleDeck() {
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+    }
+    shuffleDeck();
+    function savedDeck() {
+      const d = readLS(KEY);
+      return d && Number.isInteger(d.carta) && d.carta >= 0 && d.carta < deck.length && typeof d.premio === "string" && typeof d.codigo === "string" ? d : null;
+    }
+    const shuffleRow = $("#deck-shuffle-row");
+    let deals = [];
+    function stopDealing() {
+      deals.forEach((a) => a.cancel());
+      deals = [];
+      box.classList.remove("is-dealing");
+    }
+    function resetTilt(c) {
+      c.classList.remove("is-hovered");
+      c.style.removeProperty("--tilt-x");
+      c.style.removeProperty("--tilt-y");
+    }
+    function deal() {
+      stopDealing();
+      if (reduceMotion || !Element.prototype.animate) return;
+      const cards = $$(".deck-card", box);
+      const rect = box.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      box.classList.add("is-dealing");
+      deals = cards.map((c, i) => {
+        const r = c.getBoundingClientRect();
+        const dx = centerX - (r.left + r.width / 2);
+        const final = getComputedStyle(c).transform;
+        const end = final === "none" ? "translate(0, 0) rotate(0deg)" : final;
+        const side = i % 2 ? 1 : -1;
+        return c.animate([
+          { transform: `translate(${dx}px, 28px) rotate(0deg) scale(.92)`, opacity: 0 },
+          { transform: `translate(${dx + side * 38}px, 8px) rotate(${side * 12}deg) scale(.96)`, opacity: 1, offset: .28 },
+          { transform: `translate(${dx - side * 22}px, -4px) rotate(${-side * 8}deg) scale(.98)`, opacity: 1, offset: .48 },
+          { transform: end, opacity: 1 }
+        ], { duration: 1050, delay: i * 110, easing: "cubic-bezier(.22, .8, .24, 1)", fill: "backwards" });
+      });
+      const current = deals;
+      Promise.all(current.map((a) => a.finished)).then(() => {
+        if (deals === current) { deals = []; box.classList.remove("is-dealing"); }
+      }).catch(() => {});
+    }
+    const canHover = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    deck.forEach((_, i) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "deck-card";
+      b.setAttribute("aria-label", "Elegir carta " + (i + 1));
+      b.setAttribute("aria-pressed", "false");
+      b.innerHTML = '<span class="deck-card__inner"><span class="deck-card__face deck-card__back" aria-hidden="true"><span class="deck-card__corner">✦</span><span class="deck-card__seal"><img src="assets/niebla-emblema-solido.webp" alt="" width="112" height="112" draggable="false"></span><span class="deck-card__name">Niebla</span><span class="deck-card__corner deck-card__corner--end">✦</span></span><span class="deck-card__face deck-card__front" aria-hidden="true"></span></span>';
+      b.addEventListener("click", () => {
+        const previous = won || savedDeck();
+        if (previous) { if (!won) showDeck(previous, false); return; }
+        stopDealing();
+        selected = i;
+        box.classList.add("has-selection");
+        shuffleRow.hidden = true;
+        resetTilt(b);
+        $$(".deck-card", box).forEach((c, n) => { c.classList.toggle("is-selected", n === i); c.setAttribute("aria-pressed", n === i ? "true" : "false"); });
+        formDeck.hidden = false;
+      });
+      if (canHover && !reduceMotion) {
+        b.addEventListener("pointermove", (e) => {
+          if (b.disabled || e.pointerType === "touch") return;
+          const r = b.getBoundingClientRect();
+          const x = Math.max(-1, Math.min(1, (e.clientX - r.left) / r.width * 2 - 1));
+          const y = Math.max(-1, Math.min(1, (e.clientY - r.top) / r.height * 2 - 1));
+          b.style.setProperty("--tilt-x", (-y * 7).toFixed(2) + "deg");
+          b.style.setProperty("--tilt-y", (x * 9).toFixed(2) + "deg");
+          b.classList.add("is-hovered");
+        });
+        b.addEventListener("pointerleave", () => resetTilt(b));
+      }
+      box.appendChild(b);
+    });
+
+    function revealResult() {
+      clearTimeout(timer);
+      if (!won) return;
+      result.hidden = false;
+      $("#deck-prize").textContent = won.premio;
+      $("#deck-code").textContent = won.codigo;
+      const forCart = !!cartDiscountRate(won.codigo);
+      $("#deck-use").hidden = !forCart;
+      $("#deck-redeem").textContent = forCart
+        ? "Pega este código en «Código de descuento» de tu carrito o úsalo con el botón de abajo. Válido para tu primera compra."
+        : "Este código aplica para reservar un Atelier de Filtrados o un Atelier de Espresso por WhatsApp. Carlos te confirmará el descuento.";
+      $("#deck-wa").classList.toggle("btn--primary", !forCart);
+      $("#deck-wa").classList.toggle("btn--ghost", forCart);
+      $("#deck-wa").href = waLink("Hola Niebla, quiero canjear mi premio de la baraja: " + won.premio + ". Mi código es " + won.codigo + ".");
+    }
+    function showDeck(d, animate) {
+      won = d;
+      stopDealing();
+      shuffleRow.hidden = true;
+      box.classList.add("has-selection");
+      $$(".deck-card", box).forEach(resetTilt);
+      formDeck.hidden = true;
+      $$(".deck-card", box).forEach((c, i) => {
+        c.disabled = true;
+        c.classList.toggle("is-selected", i === d.carta);
+        c.classList.toggle("is-unused", i !== d.carta);
+        c.setAttribute("aria-pressed", i === d.carta ? "true" : "false");
+        if (i !== d.carta) { c.setAttribute("aria-label", "Carta " + (i + 1) + " no disponible"); return; }
+        const p = BARAJA_PREMIOS.find((x) => x.codigo === d.codigo);
+        const front = $(".deck-card__front", c);
+        front.textContent = "";
+        for (const [cls, text] of [["deck-card__name", "Descuento"], ["deck-card__percent", p ? p.corto : "✦"], ["deck-card__detail", p ? p.detalle : d.premio], ["deck-card__code", d.codigo]]) {
+          const s = document.createElement("span"); s.className = cls; s.textContent = text; front.appendChild(s);
+        }
+        c.setAttribute("aria-label", d.premio + ". Código " + d.codigo);
+        if (animate && !reduceMotion) {
+          void c.offsetWidth;
+          c.classList.add("is-flipped");
+        } else {
+          c.classList.add("no-anim", "is-flipped");
+        }
+      });
+      if (animate && !reduceMotion) timer = setTimeout(revealResult, 1000);
+      else revealResult();
+    }
+
+    formDeck.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const previous = won || savedDeck();
+      if (previous) { if (!won) showDeck(previous, false); return; }
+      if (selected < 0) return;
+      const correo = input.value.trim().toLowerCase();
+      if (!correo || correo.length > 120 || !/^[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Z0-9](?:[A-Z0-9-]*[A-Z0-9])?(?:\.[A-Z0-9](?:[A-Z0-9-]*[A-Z0-9])?)*\.[A-Z]{2,}$/i.test(correo)) {
+        $("#deck-email-err").textContent = "Escribe un correo válido.";
+        input.setAttribute("aria-invalid", "true"); input.focus(); return;
+      }
+      $("#deck-email-err").textContent = ""; input.setAttribute("aria-invalid", "false");
+      const p = BARAJA_PREMIOS[deck[selected]];
+      const d = { carta: selected, premio: p.premio, codigo: p.codigo };
+      writeLS(KEY, d);
+      try {
+        if (APPS_SCRIPT_URL) fetch(APPS_SCRIPT_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ tipo: "baraja", correo, premio: p.premio, codigo: p.codigo }) }).catch(() => {});
+      } catch { /* */ }
+      showDeck(d, true);
+    });
+    input.addEventListener("input", () => { $("#deck-email-err").textContent = ""; input.setAttribute("aria-invalid", "false"); });
+    $("#deck-copy").addEventListener("click", async () => {
+      if (!won) return;
+      const button = $("#deck-copy"), ok = await copyText(won.codigo);
+      button.textContent = ok ? "¡Copiado!" : "No se pudo copiar";
+      $("#deck-copy-status").textContent = ok ? "Código copiado" : "No se pudo copiar el código";
+      setTimeout(() => { button.textContent = "Copiar código"; }, 1800);
+    });
+    $("#deck-use").addEventListener("click", () => {
+      if (!won || !cartDiscountRate(won.codigo)) return;
+      applyDiscount(won.codigo);
+      openCart();
+    });
+    addEventListener("storage", (e) => { if (e.key === KEY) { const d = savedDeck(); if (d && !won) showDeck(d, false); } });
+    const initial = savedDeck(); if (initial) showDeck(initial, false);
+
+    const shuffleButton = $("#deck-shuffle");
+    shuffleButton.addEventListener("click", () => {
+      if (won || selected >= 0) return;
+      const previous = savedDeck();
+      if (previous) { showDeck(previous, false); return; }
+      const old = deck.join(",");
+      for (let tries = 0; tries < 8; tries++) {
+        shuffleDeck();
+        if (deck.join(",") !== old) break;
+      }
+      deal();
+    });
+    if (!initial && !reduceMotion) {
+      if ("IntersectionObserver" in window) {
+        const observer = new IntersectionObserver((entries) => {
+          if (!entries.some((e) => e.isIntersecting)) return;
+          observer.disconnect();
+          if (!won && selected < 0) deal();
+        }, { threshold: .3 });
+        observer.observe(box);
+      } else deal();
+    }
+  })();
 
   /* ---------- Inicio ---------- */
   renderCart();
