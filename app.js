@@ -1602,6 +1602,138 @@
       retryTimers.push(setTimeout(finishRetry, 1500));
     });
 
+    /* Oráculo del jinete: 3 preguntas antes de la baraja y un café recomendado del catálogo. */
+    const oracle = (() => {
+      const el = $("#oracle");
+      if (!el) return { active: () => false, show() {}, hide() {} };
+      const QUESTIONS = [
+        { k: "metodo", q: "Dime, viajero: ¿cómo preparas tu café?", o: [
+          ["espresso", "Espresso o moka"], ["filtro", "Filtro, V60 o Chemex"], ["prensa", "Prensa francesa"], ["nose", "Aún no sé"]] },
+        { k: "sabor", q: "¿Qué sabor buscas en tu taza?", o: [
+          ["frutal", "Frutal o floral"], ["chocolate", "Chocolate o caramelo"], ["intenso", "Intenso"]] },
+        { k: "momento", q: "¿Para qué momento del día lo quieres?", o: [
+          ["manana", "Mañana"], ["tarde", "Tarde"], ["noche", "Noche"]] },
+      ];
+      const FLAVOR = {
+        frutal: ["frutal", "floral", "citric", "jazmin", "flor", "naranja", "mandarina", "pina", "damasco", "berries", "maracuya", "durazno", "limon", "frutilla", "manzana", "cereza", "uva", "eucalipto"],
+        chocolate: ["chocolate", "caramelo", "nuez", "panela", "frutos secos", "dulce de leche", "toffee"],
+        intenso: ["intenso", "cacao amargo", "cuerpo", "oscuro"],
+      };
+      let step = 0, ans = {}, ranked = [], pick = 0, fmt = 0, active = false;
+
+      const isCoffee = (p) => /^(origen|descafeinado)$/.test(norm(p.categoria));
+      const inStock = (p) => p.formatos.some((f) => f.stock > 0);
+      const isDecaf = (p) => /descafeinado/.test(norm(p.categoria + " " + p.nombre));
+      function score(p) {
+        const text = norm([p.notas.join(" "), p.proceso, p.tueste, p.descripcion, p.variedad].join(" "));
+        const flavorText = text.replace(/frutos secos/g, " ");
+        let s = 0;
+        const words = FLAVOR[ans.sabor] || [];
+        s += words.filter((w) => (w === "frutos secos" ? text : flavorText).includes(w)).length * 3;
+        if (ans.sabor === "intenso" && /natural/.test(norm(p.proceso))) s += 1;
+        const proc = norm(p.proceso + " " + p.tueste + " " + p.variedad);
+        if (ans.metodo === "filtro" && /lavado|honey|geisha|claro|ligero/.test(proc)) s += 2;
+        if (ans.metodo === "espresso" && /natural|oscuro/.test(proc)) s += 2;
+        if (ans.metodo === "prensa" && /natural/.test(proc)) s += 1;
+        if (ans.momento === "noche" && isDecaf(p)) s += 4;
+        if (ans.momento !== "noche" && isDecaf(p)) s -= 2;
+        return s;
+      }
+      function rank() {
+        const pool = PRODUCTS.filter((p) => isCoffee(p) && inStock(p));
+        ranked = pool.map((p, i) => ({ p, s: score(p), i })).sort((a, b) => b.s - a.s || a.i - b.i).map((x) => x.p);
+        pick = 0;
+      }
+      const firstStock = (p) => { const i = p.formatos.findIndex((f) => f.stock > 0); return i < 0 ? 0 : i; };
+      function grind(f) {
+        const want = { espresso: "Molido espresso", filtro: "Molido filtro", prensa: "Molido prensa francesa" }[ans.metodo];
+        return want && f.moliendas.includes(want) ? want : (f.moliendas.includes("Grano") ? "Grano" : f.moliendas[0]);
+      }
+      function focusFirst() {
+        const b = $("button", el);
+        if (b && !mystic.classList.contains("is-entering")) b.focus({ preventScroll: true });
+      }
+      function renderQuestion() {
+        const q = QUESTIONS[step];
+        el.innerHTML = `<p class="oracle__step">El oráculo del jinete · ${step + 1} de ${QUESTIONS.length}</p>
+          <p class="oracle__q" id="oracle-q">${esc(q.q)}</p>
+          <div class="oracle__opts" role="group" aria-labelledby="oracle-q">${q.o.map((o) => `<button type="button" class="oracle__opt" data-oracle="ans" data-v="${o[0]}">${esc(o[1])}</button>`).join("")}</div>
+          ${step > 0 ? `<button type="button" class="oracle__link" data-oracle="back">Volver</button>` : ""}`;
+        focusFirst();
+      }
+      function renderResult() {
+        if (!ranked.length) {
+          el.innerHTML = `<p class="oracle__step">El oráculo del jinete</p>
+            <p class="oracle__q">La niebla aún no muestra un café con stock. Mientras tanto, elige tu carta.</p>
+            <button type="button" class="btn btn--primary" data-oracle="deck">Ahora elige tu carta</button>`;
+          focusFirst();
+          return;
+        }
+        const p = ranked[pick];
+        if (!p.formatos[fmt] || p.formatos[fmt].stock <= 0) fmt = firstStock(p);
+        const f = p.formatos[fmt];
+        const sizes = p.formatos.map((fo) => `${esc(fo.formato)} ${clp(fo.precio)}${fo.stock <= 0 ? " (sin stock)" : ""}`).join(" · ");
+        el.innerHTML = `<p class="oracle__step">${pick === 0 ? "El jinete te recomienda" : "Otra opción para ti"}</p>
+          <div class="oracle__card">
+            ${p.imagen ? `<img class="oracle__img" src="${esc(p.imagen)}" alt="Etiqueta de ${esc(p.nombre)}" width="520" height="800" decoding="async">` : ""}
+            <div class="oracle__info">
+              <h3 class="oracle__name">${esc(p.nombre)}</h3>
+              <p class="oracle__meta">${esc(p.origen || "")}${p.proceso ? ` · ${esc(p.proceso)}` : ""}</p>
+              ${p.notas.length ? `<ul class="notes" aria-label="Notas de sabor">${p.notas.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
+              <p class="oracle__sizes">${sizes}</p>
+              ${p.formatos.filter((fo) => fo.stock > 0).length > 1 ? `<div class="seg oracle__fmts" role="group" aria-label="Formato">${p.formatos.map((fo, i) => `<button type="button" data-oracle="fmt" data-i="${i}" aria-pressed="${i === fmt}" ${fo.stock <= 0 ? "disabled" : ""}>${esc(fo.formato)}</button>`).join("")}</div>` : ""}
+              <button type="button" class="btn btn--primary" data-oracle="add">Agregar al carrito · ${esc(f.formato)} · ${clp(f.precio)}</button>
+            </div>
+          </div>
+          <div class="oracle__actions">
+            ${ranked.length > 1 ? `<button type="button" class="oracle__link" data-oracle="other">${pick === 0 ? "Ver otro" : "Ver la recomendación"}</button>` : ""}
+            <button type="button" class="btn btn--ghost" data-oracle="deck">Ahora elige tu carta</button>
+          </div>`;
+        focusFirst();
+      }
+      function render() { if (step < QUESTIONS.length) renderQuestion(); else renderResult(); }
+
+      el.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-oracle]");
+        if (!b) return;
+        const act = b.dataset.oracle;
+        if (act === "ans") {
+          ans[QUESTIONS[step].k] = b.dataset.v;
+          step++;
+          if (step >= QUESTIONS.length) rank();
+          render();
+        } else if (act === "back") {
+          step = Math.max(0, step - 1); render();
+        } else if (act === "fmt") {
+          fmt = Number(b.dataset.i); renderResult();
+        } else if (act === "other") {
+          pick = pick === 0 ? 1 : 0; fmt = firstStock(ranked[pick]); renderResult();
+        } else if (act === "add") {
+          const p = ranked[pick], f = p && p.formatos[fmt];
+          if (p && f) addToCart(p, f, grind(f));
+        } else if (act === "deck") {
+          hide();
+          mystic.classList.remove("is-compact");
+          if (!won && selected < 0 && !retryPending) deal();
+          const first = $(".deck-card", box);
+          first?.focus({ preventScroll: true });
+        }
+      });
+
+      function show() {
+        active = true; step = 0; ans = {}; ranked = []; pick = 0; fmt = 0;
+        mystic.classList.add("is-oracle");
+        el.hidden = false;
+        render();
+      }
+      function hide() {
+        active = false;
+        mystic.classList.remove("is-oracle");
+        el.hidden = true;
+      }
+      return { active: () => active, show, hide };
+    })();
+
     let previousPadding = "";
     function openDeck(trigger) {
       if (mystic.open) return;
@@ -1620,6 +1752,7 @@
       game.inert = !reduceMotion;
       mystic.showModal();
       witchLoop.start();
+      if (!previous && !won && selected < 0 && !retryPending) oracle.show(); else oracle.hide();
       openers.forEach(o => o.setAttribute("aria-expanded", "true"));
       $("#deck-close").focus({ preventScroll: true });
       if (!reduceMotion) {
@@ -1627,7 +1760,7 @@
           mystic.classList.remove("is-entering");
           game.inert = false;
           box.classList.remove("is-waiting");
-          if (!won && selected < 0 && !retryPending) deal();
+          if (!oracle.active() && !won && selected < 0 && !retryPending) deal();
         }, 3200);
       } else {
         box.classList.remove("is-waiting");
@@ -1642,6 +1775,7 @@
     function closeDeck() {
       if (!mystic.open) return;
       witchLoop.stop();
+      oracle.hide();
       clearTimeout(introTimer);
       mystic.classList.remove("is-entering");
       game.inert = false;
@@ -1663,8 +1797,8 @@
     /* Loop permanente del jinete y el cuervo: el siguiente movimiento empieza
        antes de que termine el actual y ambos se funden mientras siguen en movimiento. */
     const witchLoop = (() => {
-      const CLIPS = [1, 2, 3].map(n => "assets/jinete-idle-" + n + ".mp4?v=20261231a");
-      CLIPS.push("assets/jinete-lanza.mp4?v=20261231a");
+      const CLIPS = [1, 2, 3].map(n => "assets/jinete-idle-" + n + ".mp4?v=20261231b");
+      CLIPS.push("assets/jinete-lanza.mp4?v=20261231b");
       const LOOP = 3, GESTURE = 2, THROW = 3;
       // El cruce del loop cae cerca del final, cuando ambos clips vuelven a la pose base.
       const LEAD = .5, LOOP_FADE = 360, GESTURE_FADE = 600, RETURN_FADE = 700;
