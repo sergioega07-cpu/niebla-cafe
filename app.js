@@ -1347,7 +1347,7 @@
         if (previous) { if (!won) showDeck(previous, false); return; }
         stopDealing();
         selected = i;
-        witchLoop.react();
+        witchLoop.react("throw");
         box.classList.add("has-selection");
         shuffleRow.hidden = true;
         resetTilt(b);
@@ -1379,8 +1379,8 @@
     function updateWitch() {
       const saved = !!won;
       witch.classList.toggle("has-prize", saved);
-      $("#witch-label").textContent = saved ? "Tu código" : "La bruja te espera";
-      witch.setAttribute("aria-label", saved ? "Ver y copiar tu código de descuento" : "La bruja te espera: elegir una carta");
+      $("#witch-label").textContent = saved ? "Tu código" : "El jinete te espera";
+      witch.setAttribute("aria-label", saved ? "Ver y copiar tu código de descuento" : "El jinete te espera: elegir una carta");
       $("#deck-invite").textContent = saved ? "Ver mi código" : "Ver las cartas";
       mystic.classList.toggle("has-prize", saved);
     }
@@ -1660,17 +1660,22 @@
       if (won && result.hidden) revealResult();
     }
 
-    /* Loop permanente de la bruja y el cuervo: el siguiente movimiento empieza
+    /* Loop permanente del jinete y el cuervo: el siguiente movimiento empieza
        antes de que termine el actual y ambos se funden mientras siguen en movimiento. */
     const witchLoop = (() => {
-      const CLIPS = [1, 2, 3].map(n => "assets/bruja-idle-" + n + ".mp4?v=20261230f");
-      const GESTURE = 2, LEAD = .85; // Margen para el arranque del siguiente video.
+      const CLIPS = [1, 2, 3].map(n => "assets/jinete-idle-" + n + ".mp4?v=20261231a");
+      CLIPS.push("assets/jinete-lanza.mp4?v=20261231a");
+      const LOOP = 3, GESTURE = 2, THROW = 3;
+      // El cruce del loop cae cerca del final, cuando ambos clips vuelven a la pose base.
+      const LEAD = .5, LOOP_FADE = 360, GESTURE_FADE = 600, RETURN_FADE = 700;
       const vids = $$(".mystic__video", mystic);
       const mist = $(".mystic__mist--2", mystic);
+      const veil = $(".mystic__seamfog", mystic);
       const noop = { start() {}, stop() {}, react() {} };
       if (vids.length !== 2 || reduceMotion) return noop;
-      let active = 0, current = 0, next = 1, running = false, gesture = false;
+      let active = 0, current = 0, next = 1, running = false, gesture = null;
       let transition = null, raf = 0, session = 0, shown = false, mistWave = null;
+      let dip = null, dipTimer = 0, warmed = false;
       vids.forEach(v => { v.muted = true; v.defaultMuted = true; v.playsInline = true; });
 
       const rewind = v => {
@@ -1683,6 +1688,15 @@
         v.src = CLIPS[clip];
         v.load();
       };
+      const warmThrow = () => {
+        if (warmed) return;
+        warmed = true;
+        const v = document.createElement("video");
+        v.muted = true;
+        v.preload = "auto";
+        v.src = CLIPS[THROW];
+        v.load();
+      };
       const wave = duration => {
         if (!mist || !mist.animate) return;
         mistWave?.cancel();
@@ -1691,12 +1705,24 @@
           { duration, easing: "ease-in-out", composite: "add" }
         );
       };
+      const setVeil = (opacity, ms) => {
+        if (!veil) return;
+        veil.style.transition = "opacity " + ms + "ms ease-in-out";
+        veil.style.opacity = String(opacity);
+      };
+      const clearDip = () => {
+        clearTimeout(dipTimer);
+        dipTimer = 0;
+        dip = null;
+        if (veil) { veil.style.transition = "none"; veil.style.opacity = "0"; }
+      };
       const resetVideos = () => {
         cancelAnimationFrame(raf);
         raf = 0;
         transition = null;
         mistWave?.cancel();
         mistWave = null;
+        clearDip();
         vids.forEach(v => {
           v.pause();
           v.style.transition = "none";
@@ -1714,9 +1740,13 @@
         void old.offsetWidth;
         old.style.transition = "";
         transition = null;
-        load(old, gesture ? GESTURE : next);
+        if (dip === "hold") {
+          dip = null;
+          setVeil(0, 520);
+        }
+        load(old, gesture === "throw" ? THROW : gesture === "rear" ? GESTURE : next);
       };
-      const begin = (clip, duration = 700) => {
+      const begin = (clip, duration = LOOP_FADE) => {
         if (!running || transition) return;
         const prev = vids[active], inc = vids[1 - active];
         load(inc, clip);
@@ -1724,7 +1754,7 @@
         const tr = { prev, inc, clip, duration, phase: "waiting", playing: false, base: inc.currentTime, started: 0 };
         transition = tr;
         current = clip;
-        next = (clip + 1) % CLIPS.length;
+        next = clip === THROW ? 0 : (clip + 1) % LOOP;
         const mine = session;
         inc.play().then(() => {
           if (running && mine === session && transition === tr) tr.playing = true;
@@ -1733,14 +1763,29 @@
           inc.pause();
           transition = null;
           current = Number(prev.dataset.clip);
-          next = clip;
+          next = clip === THROW ? 0 : clip;
+          if (dip === "hold") { dip = null; setVeil(0, 400); }
         });
       };
-      const advance = () => {
-        const clip = gesture ? GESTURE : next;
-        const duration = gesture ? 600 : 700;
-        gesture = false;
-        begin(clip, duration);
+      const gestureClip = () => gesture === "throw" ? THROW : GESTURE;
+      const startGesture = () => {
+        const clip = gestureClip();
+        gesture = null;
+        // Si la pose actual no coincide con la base, se cruza bajo un velo de niebla.
+        const v = vids[active];
+        const nearBase = current !== THROW && Number.isFinite(v.duration) && v.currentTime >= v.duration - LEAD - .15;
+        if (!nearBase && veil) {
+          dip = "in";
+          setVeil(.94, 280);
+          const mine = session;
+          dipTimer = setTimeout(() => {
+            if (!running || mine !== session || dip !== "in") return;
+            dip = "hold";
+            begin(clip, 240);
+          }, 300);
+          return;
+        }
+        begin(clip, GESTURE_FADE);
       };
       const tick = () => {
         if (!running) return;
@@ -1751,6 +1796,7 @@
             front.style.setProperty("--witch-fade", "700ms");
             front.classList.add("is-visible", "is-front");
             load(vids[1 - active], next);
+            warmThrow();
           }
         } else if (transition) {
           const tr = transition, inc = tr.inc;
@@ -1769,13 +1815,20 @@
             finish();
           }
         }
-        if (shown && !transition) {
+        if (shown && !transition && dip !== "in") {
           const v = vids[active];
           if (gesture) {
-            gesture = false;
-            begin(GESTURE, 600);
-          } else if (Number.isFinite(v.duration) && v.duration > 0 && v.currentTime >= v.duration - LEAD) {
-            advance();
+            startGesture();
+          } else if (current === THROW && Number.isFinite(v.duration) && v.duration > 0 && v.currentTime >= v.duration - .42) {
+            dip = "hold";
+            setVeil(.92, 280);
+            begin(0, RETURN_FADE);
+          } else if (current !== THROW && Number.isFinite(v.duration) && v.duration > 0 && v.currentTime >= v.duration - LEAD) {
+            begin(next, LOOP_FADE);
+          } else if (current === THROW && v.ended) {
+            dip = "hold";
+            setVeil(.92, 200);
+            begin(0, RETURN_FADE);
           }
         }
       };
@@ -1792,7 +1845,10 @@
         v.addEventListener("timeupdate", tick);
         // Solo como respaldo si el navegador retrasó el cambio anticipado.
         v.addEventListener("ended", () => {
-          if (running && shown && v === vids[active] && !transition) advance();
+          if (running && shown && v === vids[active] && !transition && dip !== "in") {
+            if (current === THROW) { dip = "hold"; setVeil(.92, 200); begin(0, RETURN_FADE); }
+            else begin(gesture ? gestureClip() : next, LOOP_FADE);
+          }
         });
         v.addEventListener("error", () => {
           if (running && v === vids[active]) v.classList.remove("is-visible");
@@ -1803,7 +1859,7 @@
         start() {
           session++;
           resetVideos();
-          running = true; gesture = false; shown = false;
+          running = true; gesture = null; shown = false;
           active = 0; current = 0; next = 1;
           const front = vids[0];
           load(front, 0);
@@ -1818,13 +1874,17 @@
           running = false;
           resetVideos();
         },
-        react() {
+        react(kind = "rear") {
           if (!running) return;
           const v = vids[active];
-          // Si el gesto acaba de empezar o ya viene en camino, no se reinicia.
-          if (transition && transition.clip === GESTURE) return;
-          if (!transition && shown && current === GESTURE && v.currentTime < 1.2) return;
-          gesture = true;
+          const want = kind === "throw" ? THROW : GESTURE;
+          // Si ese gesto acaba de empezar o ya viene en camino, no se reinicia.
+          if (transition && transition.clip === want) return;
+          if (dip === "in") return;
+          if (!transition && shown && current === want && v.currentTime < 1.2) return;
+          if (current === THROW && want === THROW) return;
+          if (current === THROW && want !== THROW && v.currentTime < v.duration - .5) return;
+          gesture = kind === "throw" ? "throw" : "rear";
           tick();
         }
       };

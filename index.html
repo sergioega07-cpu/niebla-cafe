@@ -30,7 +30,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" href="assets/fonts/amarante.woff2" as="font" type="font/woff2" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261230f">
+  <link rel="stylesheet" href="styles.css?v=20261231a">
   <script>document.documentElement.classList.add("js")</script>
 
   <script type="application/ld+json">
@@ -409,7 +409,7 @@
     <section id="baraja" class="section deck" aria-labelledby="deck-invite-title">
       <div class="wrap deck-invite">
         <p class="kicker">La baraja de Niebla</p>
-        <h2 id="deck-invite-title">La bruja te espera</h2>
+        <h2 id="deck-invite-title">El jinete te espera</h2>
         <p class="section__sub">Elige una carta y descubre el descuento que la niebla guarda para ti.</p>
         <button type="button" class="btn btn--ghost" id="deck-invite" data-deck-open aria-haspopup="dialog" aria-controls="deck-dialog" aria-expanded="false">Ver las cartas</button>
       </div>
@@ -606,10 +606,10 @@
     </div>
   </dialog>
 
-  <!-- Bruja y mesa de la baraja -->
-  <button class="witch-fab" id="witch-open" type="button" data-deck-open aria-haspopup="dialog" aria-controls="deck-dialog" aria-expanded="false" aria-label="La bruja te espera: elegir una carta">
-    <span class="witch-fab__art"><img src="assets/bruja-avatar.webp" alt="" width="256" height="256" decoding="async" draggable="false"></span>
-    <span class="witch-fab__label" id="witch-label">La bruja te espera</span>
+  <!-- Jinete y mesa de la baraja -->
+  <button class="witch-fab" id="witch-open" type="button" data-deck-open aria-haspopup="dialog" aria-controls="deck-dialog" aria-expanded="false" aria-label="El jinete te espera: elegir una carta">
+    <span class="witch-fab__art"><img src="assets/jinete-avatar.webp" alt="" width="256" height="256" decoding="async" draggable="false"></span>
+    <span class="witch-fab__label" id="witch-label">El jinete te espera</span>
   </button>
 
   <dialog class="mystic" id="deck-dialog" aria-labelledby="deck-title">
@@ -619,7 +619,7 @@
         <div class="mystic__room" aria-hidden="true">
           <div class="mystic__parallax">
             <div class="mystic__art-camera">
-              <img class="mystic__illustration" src="assets/bruja-escena.webp" alt="" width="1280" height="720" loading="lazy" decoding="async" draggable="false">
+              <img class="mystic__illustration" src="assets/jinete-escena.webp" alt="" width="1280" height="720" loading="lazy" decoding="async" draggable="false">
               <video class="mystic__video" data-witch-video="a" muted playsinline preload="none" disablepictureinpicture aria-hidden="true" tabindex="-1"></video>
               <video class="mystic__video" data-witch-video="b" muted playsinline preload="none" disablepictureinpicture aria-hidden="true" tabindex="-1"></video>
               <span class="mystic__glow mystic__glow--left"></span>
@@ -628,6 +628,7 @@
           </div>
           <div class="mystic__mist mystic__mist--1"></div>
           <div class="mystic__mist mystic__mist--2"></div>
+          <div class="mystic__seamfog" aria-hidden="true"></div>
           <div class="mystic__embers"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         </div>
         <header class="mystic__head">
@@ -674,6 +675,6 @@
     </div>
   </dialog>
 
-  <script src="app.js?v=20261230f" defer></script>
+  <script src="app.js?v=20261231a" defer></script>
 </body>
 </html>

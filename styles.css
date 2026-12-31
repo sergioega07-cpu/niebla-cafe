@@ -1062,6 +1062,11 @@ html.deck-open, body.deck-open { overflow: hidden; overscroll-behavior: none; }
     radial-gradient(ellipse 38% 18% at 42% 73%, rgba(216,199,161,.16), transparent 100%),
     radial-gradient(ellipse 30% 24% at 80% 35%, rgba(166,171,160,.12), transparent 100%);
 }
+.mystic__seamfog {
+  position: absolute; inset: 0; z-index: 5; pointer-events: none; opacity: 0;
+  background:
+    radial-gradient(ellipse 90% 80% at 50% 38%, rgba(28,24,22,.72), rgba(10,8,7,.9) 68%, rgba(7,6,6,.96));
+}
 .mystic[open] .mystic__mist--1 { animation: mystic-mist-a 16s ease-in-out infinite alternate; }
 .mystic[open] .mystic__mist--2 { animation: mystic-mist-b 21s ease-in-out infinite alternate; }
 @keyframes mystic-mist-a { from { transform: translate3d(-5%,1%,0) scale(1); opacity: .65; } to { transform: translate3d(5%,-2%,0) scale(1.08); opacity: 1; } }
