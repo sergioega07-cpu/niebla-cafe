@@ -886,7 +886,7 @@ html.deck-open, body.deck-open { overflow: hidden; overscroll-behavior: none; }
 }
 .mystic__fog {
   position: absolute; left: -28%; width: 156%; display: block;
-  background: url("assets/baraja-bosque-niebla.webp?v=20270101b") center / 100% 100% no-repeat;
+  background: url("assets/baraja-bosque-niebla.webp?v=20270101g") center / 100% 100% no-repeat;
   opacity: .55; filter: blur(3px); will-change: transform;
 }
 .mystic__fog--1 {
@@ -905,6 +905,76 @@ html.deck-open, body.deck-open { overflow: hidden; overscroll-behavior: none; }
   top: 70%; height: 29%; opacity: .9; filter: blur(5px);
   animation: bosque-fog-b 21s ease-in-out -9s infinite alternate;
 }
+.mystic__flock { position: absolute; inset: 0; overflow: hidden; pointer-events: none; container-type: size; }
+.mystic__flight {
+  position: absolute; left: 0;
+  aspect-ratio: 238 / 336;
+  animation: bosque-raven-flight 11s linear infinite;
+}
+.mystic__raven {
+  display: block; width: 100%; height: 100%;
+  background: url("assets/baraja-cuervo-sprite.webp?v=20270101g") 0 0 / 600% 400% no-repeat;
+  animation: bosque-raven-flap 2s steps(1, end) infinite, bosque-raven-bob 3.4s ease-in-out infinite;
+}
+.mystic__flight--1 { top: 9%; width: 15cqw; animation-delay: -1.6s; }
+.mystic__flight--2 { top: 21%; width: 11.5cqw; animation-delay: -3.1s; }
+.mystic__flight--3 { top: 7%; width: 13cqw; animation-delay: -4.5s; }
+.mystic__flight--4 { top: 28%; width: 16cqw; animation-delay: -5.8s; }
+.mystic__flight--5 { top: 16%; width: 12.5cqw; animation-delay: -7.2s; }
+.mystic__flight--6 { top: 34%; width: 10.5cqw; animation-delay: -8.6s; }
+.mystic__flight--7 { top: 24%; width: 14cqw; animation-delay: -10.1s; }
+.mystic__flight--1 .mystic__raven { animation-delay: 0s, 0s; }
+.mystic__flight--2 .mystic__raven { animation-delay: -.35s, -.6s; }
+.mystic__flight--3 .mystic__raven { animation-delay: -.7s, -1.3s; }
+.mystic__flight--4 .mystic__raven { animation-delay: -1.05s, -1.9s; }
+.mystic__flight--5 .mystic__raven { animation-delay: -1.4s, -2.4s; }
+.mystic__flight--6 .mystic__raven { animation-delay: -.2s, -2.9s; }
+.mystic__flight--7 .mystic__raven { animation-delay: -1.75s, -.9s; }
+@keyframes bosque-raven-flight {
+  from { transform: translate3d(-100%, 0, 0); }
+  to { transform: translate3d(100cqw, 0, 0); }
+}
+@keyframes bosque-raven-bob {
+  0%, 100% { transform: translate3d(0, -1.6%, 0); }
+  50% { transform: translate3d(0, 2.4%, 0); }
+}
+@keyframes bosque-raven-flap {
+  0.0000% { background-position: 0.0000% 0.0000%; }
+  4.1667% { background-position: 20.0000% 0.0000%; }
+  8.3333% { background-position: 40.0000% 0.0000%; }
+  12.5000% { background-position: 60.0000% 0.0000%; }
+  16.6667% { background-position: 80.0000% 0.0000%; }
+  20.8333% { background-position: 100.0000% 0.0000%; }
+  25.0000% { background-position: 0.0000% 33.3333%; }
+  29.1667% { background-position: 20.0000% 33.3333%; }
+  33.3333% { background-position: 40.0000% 33.3333%; }
+  37.5000% { background-position: 60.0000% 33.3333%; }
+  41.6667% { background-position: 80.0000% 33.3333%; }
+  45.8333% { background-position: 100.0000% 33.3333%; }
+  50.0000% { background-position: 0.0000% 66.6667%; }
+  54.1667% { background-position: 20.0000% 66.6667%; }
+  58.3333% { background-position: 40.0000% 66.6667%; }
+  62.5000% { background-position: 60.0000% 66.6667%; }
+  66.6667% { background-position: 80.0000% 66.6667%; }
+  70.8333% { background-position: 100.0000% 66.6667%; }
+  75.0000% { background-position: 0.0000% 100.0000%; }
+  79.1667% { background-position: 20.0000% 100.0000%; }
+  83.3333% { background-position: 40.0000% 100.0000%; }
+  87.5000% { background-position: 60.0000% 100.0000%; }
+  91.6667% { background-position: 80.0000% 100.0000%; }
+  95.8333% { background-position: 100.0000% 100.0000%; }
+  100% { background-position: 0% 0%; }
+}
+@media (max-width: 900px) {
+  .mystic__flight--1 { width: 22cqw; }
+  .mystic__flight--2 { width: 17cqw; }
+  .mystic__flight--3 { width: 19cqw; }
+  .mystic__flight--4 { width: 23cqw; }
+  .mystic__flight--5 { width: 18cqw; }
+  .mystic__flight--6 { width: 16cqw; }
+  .mystic__flight--7 { width: 20cqw; }
+}
+
 .mystic__room::after {
   content: ""; position: absolute; inset: 0;
   background: linear-gradient(180deg, rgba(8,6,5,.12) 0%, transparent 20%, transparent 52%, rgba(8,6,5,.48) 69%, #080605 94%);
@@ -1164,6 +1234,14 @@ span.deck-card__retry:first-child { font: 400 3.2rem/1 var(--f-accent); color: #
     animation: none !important; transition: none !important;
   }
   .mystic__video { display: none; }
+  .mystic__flight--1 { transform: translate3d(8cqw, 0, 0); }
+  .mystic__flight--2 { transform: translate3d(24cqw, 0, 0); }
+  .mystic__flight--3 { transform: translate3d(40cqw, 0, 0); }
+  .mystic__flight--4 { transform: translate3d(18cqw, 0, 0); }
+  .mystic__flight--5 { transform: translate3d(54cqw, 0, 0); }
+  .mystic__flight--6 { transform: translate3d(70cqw, 0, 0); }
+  .mystic__flight--7 { transform: translate3d(84cqw, 0, 0); }
+  .mystic__raven { background-position: 0 0; }
 }
 
 
