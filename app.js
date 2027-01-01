@@ -1279,7 +1279,7 @@
     const openers = $$("[data-deck-open]"), witch = $("#witch-open");
     const RETRY = BARAJA_PREMIOS.length;
     let retryEmail = "", secondRound = false, retryPending = false, retryReady = false;
-    let retryTimers = [], introTimer = null, opener = null, outsideDown = false;
+    let retryTimers = [], opener = null, outsideDown = false;
 
     const deck = BARAJA_PREMIOS.map((p, i) => i).concat(RETRY);
     function shuffleDeck() {
@@ -1340,15 +1340,13 @@
       b.type = "button"; b.className = "deck-card";
       b.setAttribute("aria-label", "Elegir carta " + (i + 1));
       b.setAttribute("aria-pressed", "false");
-      b.innerHTML = '<span class="deck-card__inner"><span class="deck-card__face deck-card__back" aria-hidden="true"><span class="deck-card__corner">✦</span><span class="deck-card__seal"><img src="assets/niebla-emblema-solido.webp" alt="" width="112" height="112" draggable="false"></span><span class="deck-card__name">Niebla</span><span class="deck-card__corner deck-card__corner--end">✦</span></span><span class="deck-card__face deck-card__front" aria-hidden="true"></span></span>';
+      b.innerHTML = '<span class="deck-card__inner"><span class="deck-card__face deck-card__back" aria-hidden="true"><span class="deck-card__corner">✦</span><span class="deck-card__seal"></span><span class="deck-card__name">Niebla</span><span class="deck-card__corner deck-card__corner--end">✦</span></span><span class="deck-card__face deck-card__front" aria-hidden="true"></span></span>';
       b.addEventListener("click", () => {
-        if (retryPending || mystic.classList.contains("is-entering")) return;
+        if (retryPending) return;
         const previous = won || savedDeck();
         if (previous) { if (!won) showDeck(previous, false); return; }
         stopDealing();
         selected = i;
-        witchLoop.cancelRaven();
-        witchLoop.react("throw");
         box.classList.add("has-selection");
         shuffleRow.hidden = true;
         resetTilt(b);
@@ -1380,8 +1378,8 @@
     function updateWitch() {
       const saved = !!won;
       witch.classList.toggle("has-prize", saved);
-      $("#witch-label").textContent = saved ? "Tu código" : "El jinete te espera";
-      witch.setAttribute("aria-label", saved ? "Ver y copiar tu código de descuento" : "El jinete te espera: elegir una carta");
+      $("#witch-label").textContent = saved ? "Tu código" : "Elige tu carta";
+      witch.setAttribute("aria-label", saved ? "Ver y copiar tu código de descuento" : "Elige tu carta: descubrir tu descuento de Niebla");
       $("#deck-invite").textContent = saved ? "Ver mi código" : "Ver las cartas";
       mystic.classList.toggle("has-prize", saved);
     }
@@ -1472,7 +1470,6 @@
       if (!secondRound && deck[selected] === RETRY) {
         retryEmail = correo;
         retryPending = true;
-        witchLoop.react();
         stopDealing();
         formDeck.hidden = true;
         shuffleRow.hidden = true;
@@ -1543,7 +1540,7 @@
 
     const shuffleButton = $("#deck-shuffle");
     shuffleButton.addEventListener("click", () => {
-      if (won || selected >= 0 || retryPending || mystic.classList.contains("is-entering")) return;
+      if (won || selected >= 0 || retryPending) return;
       const previous = savedDeck();
       if (previous) { showDeck(previous, false); return; }
       const old = deck.join(",");
@@ -1580,7 +1577,6 @@
       if (previous) { showDeck(previous, false); return; }
       retryReady = false;
       retryPanel.hidden = true;
-      witchLoop.react();
       if (reduceMotion || !Element.prototype.animate) { finishRetry(); return; }
       mystic.classList.add("is-retrying");
       retryTimers.push(setTimeout(() => {
@@ -1604,6 +1600,42 @@
     });
 
     let previousPadding = "";
+    const forestVideo = $(".mystic__video", mystic);
+    const forestMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    function stopForestVideo() {
+      if (!forestVideo) return;
+      forestVideo.pause();
+      forestVideo.classList.remove("is-visible");
+    }
+    function startForestVideo() {
+      if (!forestVideo || !mystic.open) return;
+      if (forestMotion.matches) { stopForestVideo(); return; }
+      if (!forestVideo.getAttribute("src")) {
+        forestVideo.setAttribute("src", forestVideo.dataset.src);
+        forestVideo.setAttribute("poster", $(".mystic__illustration", mystic).getAttribute("src"));
+      }
+      forestVideo.muted = true;
+      try {
+        const playing = forestVideo.play();
+        if (playing) playing.catch(() => {
+          if (!mystic.open || forestVideo.paused) forestVideo.classList.remove("is-visible");
+        });
+      } catch {
+        forestVideo.classList.remove("is-visible");
+      }
+    }
+    if (forestVideo) {
+      forestVideo.addEventListener("playing", () => {
+        if (mystic.open && !forestMotion.matches && !forestVideo.paused) forestVideo.classList.add("is-visible");
+        else stopForestVideo();
+      });
+      forestVideo.addEventListener("error", stopForestVideo);
+      forestMotion.addEventListener("change", () => {
+        if (forestMotion.matches) stopForestVideo();
+        else if (mystic.open) startForestVideo();
+      });
+    }
+
     function openDeck(trigger) {
       if (mystic.open) return;
       opener = trigger;
@@ -1616,48 +1648,26 @@
       document.body.classList.add("deck-open");
       scene.scrollTop = 0;
       stopDealing();
-      box.classList.toggle("is-waiting", !reduceMotion && !won && selected < 0);
-      mystic.classList.toggle("is-entering", !reduceMotion);
-      game.inert = !reduceMotion;
+      box.classList.toggle("is-waiting", retryPending);
+      game.inert = false;
       mystic.showModal();
-      witchLoop.start();
+      startForestVideo();
       openers.forEach(o => o.setAttribute("aria-expanded", "true"));
       $("#deck-close").focus({ preventScroll: true });
-      if (!reduceMotion) {
-        const waitForRaven = !won && selected < 0 && !retryPending;
-        mystic.classList.toggle("is-raven-intro", waitForRaven);
-        mystic.classList.remove("is-deck-arriving");
-        if (waitForRaven) {
-          // Respaldo por si el video no puede reproducirse.
-          introTimer = setTimeout(() => {
-            mystic.classList.remove("is-entering");
-            mystic.classList.remove("is-raven-intro");
-            game.inert = false;
-            box.classList.remove("is-waiting");
-            if (!won && selected < 0 && !retryPending) deal();
-          }, 16000);
-        } else {
-          introTimer = setTimeout(() => {
-            mystic.classList.remove("is-entering");
-            game.inert = false;
-            box.classList.remove("is-waiting");
-          }, 3200);
-        }
-      } else {
-        box.classList.remove("is-waiting");
+      if (reduceMotion) {
         if (retryPending && !retryReady) {
           clearTimeout(retryTimers[0]);
           retryReady = true;
           retryPanel.hidden = false;
         }
+      } else if (!won && selected < 0 && !retryPending) {
+        deal();
       }
     }
 
     function closeDeck() {
       if (!mystic.open) return;
-      witchLoop.stop();
-      clearTimeout(introTimer);
-      mystic.classList.remove("is-entering", "is-raven-intro", "is-deck-arriving");
+      stopForestVideo();
       game.inert = false;
       if (mystic.classList.contains("is-retrying")) finishRetry();
       stopDealing();
@@ -1674,448 +1684,7 @@
       if (won && result.hidden) revealResult();
     }
 
-    /* Loop permanente del jinete y el cuervo: el siguiente movimiento empieza
-       antes de que termine el actual y ambos se funden mientras siguen en movimiento. */
-    const witchLoop = (() => {
-      const CLIPS = ["assets/jinete-entrada.mp4?v=20261231d", "assets/jinete-espera.mp4?v=20261231d"];
-      const INTRO = 0, IDLE = 1, LOOP = 1, GESTURE = 0, THROW = 0;
-      // El cruce del loop cae cerca del final, cuando ambos clips vuelven a la pose base.
-      const LEAD = .5, LOOP_FADE = 360, GESTURE_FADE = 600, RETURN_FADE = 700;
-      const vids = $$(".mystic__video", mystic);
-      const mist = $(".mystic__mist--2", mystic);
-      const veil = $(".mystic__seamfog", mystic);
-      const noop = { start() {}, stop() {}, react() {}, cancelRaven() {} };
-      if (vids.length !== 2 || reduceMotion) return noop;
-      let active = 0, current = 0, next = 1, running = false, gesture = null;
-      let transition = null, raf = 0, session = 0, shown = false, mistWave = null;
-      let dip = null, dipTimer = 0, warmed = false;
-      vids.forEach(v => { v.muted = true; v.defaultMuted = true; v.playsInline = true; });
-
-      const rewind = v => {
-        if (v.currentTime !== 0) { try { v.currentTime = 0; } catch { /* */ } }
-      };
-      const load = (v, clip) => {
-        if (v.dataset.clip === String(clip)) return;
-        v.dataset.clip = String(clip);
-        v.preload = "auto";
-        v.src = CLIPS[clip];
-        v.load();
-      };
-      const warmThrow = () => {
-        if (warmed) return;
-        warmed = true;
-        const v = document.createElement("video");
-        v.muted = true;
-        v.preload = "auto";
-        v.src = CLIPS[THROW];
-        v.load();
-      };
-      const wave = duration => {
-        if (!mist || !mist.animate) return;
-        mistWave?.cancel();
-        mistWave = mist.animate(
-          [{ opacity: 0 }, { opacity: .08, offset: .5 }, { opacity: 0 }],
-          { duration, easing: "ease-in-out", composite: "add" }
-        );
-      };
-      const setVeil = (opacity, ms) => {
-        if (!veil) return;
-        veil.style.transition = "opacity " + ms + "ms ease-in-out";
-        veil.style.opacity = String(opacity);
-      };
-      const clearDip = () => {
-        clearTimeout(dipTimer);
-        dipTimer = 0;
-        dip = null;
-        if (veil) { veil.style.transition = "none"; veil.style.opacity = "0"; }
-      };
-      const resetVideos = () => {
-        cancelAnimationFrame(raf);
-        raf = 0;
-        transition = null;
-        mistWave?.cancel();
-        mistWave = null;
-        clearDip();
-        vids.forEach(v => {
-          v.pause();
-          v.style.transition = "none";
-          v.classList.remove("is-visible", "is-front", "is-back");
-        });
-      };
-      const finish = () => {
-        const tr = transition;
-        if (!tr || !running) return;
-        const old = tr.prev;
-        old.style.transition = "none";
-        old.classList.remove("is-visible", "is-front", "is-back");
-        old.pause();
-        rewind(old);
-        void old.offsetWidth;
-        old.style.transition = "";
-        transition = null;
-        if (dip === "hold") {
-          dip = null;
-          setVeil(0, 520);
-        }
-        load(old, gesture === "throw" ? THROW : gesture === "rear" ? GESTURE : next);
-      };
-      const begin = (clip, duration = LOOP_FADE) => {
-        if (!running || transition) return;
-        if (clip === INTRO) {
-          hideRaven();
-          flightPending = nextFlight;
-        }
-        const prev = vids[active], inc = vids[1 - active];
-        load(inc, clip);
-        rewind(inc);
-        const tr = { prev, inc, clip, duration, phase: "waiting", playing: false, base: inc.currentTime, started: 0 };
-        transition = tr;
-        current = clip;
-        next = IDLE;
-        const mine = session;
-        inc.play().then(() => {
-          if (running && mine === session && transition === tr) tr.playing = true;
-        }).catch(() => {
-          if (!running || mine !== session || transition !== tr) return;
-          inc.pause();
-          transition = null;
-          current = Number(prev.dataset.clip);
-          next = IDLE;
-          if (dip === "hold") { dip = null; setVeil(0, 400); }
-        });
-      };
-      const gestureClip = () => gesture === "throw" ? THROW : GESTURE;
-      const startGesture = () => {
-        const clip = gestureClip();
-        nextFlight = gesture === "rear";
-        hideRaven();
-        gesture = null;
-        // Si la pose actual no coincide con la base, se cruza bajo un velo de niebla.
-        const v = vids[active];
-        const nearBase = current !== INTRO && Number.isFinite(v.duration) && v.currentTime >= v.duration - LEAD - .15;
-        if (!nearBase && veil) {
-          dip = "in";
-          setVeil(.94, 280);
-          const mine = session;
-          dipTimer = setTimeout(() => {
-            if (!running || mine !== session || dip !== "in") return;
-            dip = "hold";
-            begin(clip, 240);
-          }, 300);
-          return;
-        }
-        begin(clip, GESTURE_FADE);
-      };
-      const tick = () => {
-        if (!running) return;
-        const front = vids[active];
-        if (!shown) {
-          if (!front.paused && front.readyState >= 3 && front.currentTime > 0) {
-            shown = true;
-            front.style.setProperty("--witch-fade", "700ms");
-            front.classList.add("is-visible", "is-front");
-            load(vids[1 - active], next);
-            warmThrow();
-          }
-        } else if (transition) {
-          const tr = transition, inc = tr.inc;
-          if (tr.phase === "waiting" && tr.playing && !inc.paused && inc.readyState >= 3 && inc.currentTime > tr.base) {
-            tr.phase = "fading";
-            tr.started = performance.now();
-            tr.prev.classList.remove("is-front");
-            tr.prev.classList.add("is-back");
-            inc.style.transition = "";
-            inc.style.setProperty("--witch-fade", tr.duration + "ms");
-            inc.classList.remove("is-back");
-            inc.classList.add("is-front", "is-visible");
-            active = vids.indexOf(inc);
-            wave(tr.duration);
-          } else if (tr.phase === "fading" && performance.now() - tr.started >= tr.duration + 20) {
-            finish();
-          }
-        }
-        if (shown && !transition && dip !== "in") {
-          const v = vids[active];
-          if (gesture) {
-            startGesture();
-          } else if (current === INTRO && Number.isFinite(v.duration) && v.duration > 0 && v.currentTime >= v.duration - .42) {
-            begin(IDLE, RETURN_FADE);
-          } else if (current !== INTRO && Number.isFinite(v.duration) && v.duration > 0 && v.currentTime >= v.duration - LEAD) {
-            begin(next, LOOP_FADE);
-          } else if (current === INTRO && v.ended) {
-            begin(IDLE, RETURN_FADE);
-          }
-        }
-      };
-      const loop = () => {
-        if (!running) return;
-        tick();
-        paintRaven();
-        raf = requestAnimationFrame(loop);
-      };
-
-      vids.forEach(v => {
-        v.addEventListener("playing", () => {
-          if (running && transition && transition.inc === v) transition.playing = true;
-        });
-        v.addEventListener("timeupdate", tick);
-        // Solo como respaldo si el navegador retrasó el cambio anticipado.
-        v.addEventListener("ended", () => {
-          if (running && shown && v === vids[active] && !transition && dip !== "in") {
-            if (current === INTRO) { begin(IDLE, RETURN_FADE); }
-            else begin(gesture ? gestureClip() : next, LOOP_FADE);
-          }
-        });
-        v.addEventListener("error", () => {
-          if (running && v === vids[active]) v.classList.remove("is-visible");
-        });
-      });
-
-      /* Cuervo superpuesto: se recorta del cuadro actual para que la salida y
-         el regreso coincidan exactamente con el cuervo del video. */
-      const ravenPatch = $(".mystic__raven-patch", mystic);
-      const raven = $(".mystic__raven", mystic);
-      const ravenSprite = $(".mystic__raven-sprite", mystic);
-      const ravenArt = $(".mystic__art-camera", mystic);
-      const RW = 190, RH = 231, RX = 782, RY = 58;
-      let flightPending = false, flightStart = 0, nextFlight = false;
-      let heldVideo = null, departure = null, landing = null, patchPixels = null;
-      const ease = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
-      const lerp = (a, b, t) => a + (b - a) * t;
-      const makeCanvas = () => { const c = document.createElement("canvas"); c.width = RW; c.height = RH; return c; };
-      const ravenCtx = raven ? raven.getContext("2d") : null;
-      const sourceCanvas = makeCanvas();
-      const sourceCtx = sourceCanvas.getContext("2d", { willReadFrequently: true });
-
-      const releaseVideo = (resume = true) => {
-        const held = heldVideo;
-        heldVideo = null;
-        if (held && resume && running) held.play().catch(() => {});
-      };
-      const holdVideo = v => {
-        if (heldVideo === v) return;
-        releaseVideo();
-        heldVideo = v;
-        v.pause();
-      };
-      const hideRaven = (resume = true) => {
-        flightPending = false;
-        flightStart = 0;
-        departure = null;
-        landing = null;
-        if (raven) raven.style.opacity = "0";
-        if (ravenPatch) ravenPatch.style.opacity = "0";
-        releaseVideo(resume);
-      };
-      const finishEntrance = () => {
-        if (!mystic.open || !mystic.classList.contains("is-entering")) return;
-        clearTimeout(introTimer);
-        mystic.classList.remove("is-entering");
-        if (mystic.classList.contains("is-raven-intro")) {
-          mystic.classList.remove("is-raven-intro");
-          mystic.classList.add("is-deck-arriving");
-        }
-        game.inert = false;
-        box.classList.remove("is-waiting");
-        if (!won && selected < 0 && !retryPending) deal();
-      };
-      const captureRaven = v => {
-        try {
-          sourceCtx.clearRect(0, 0, RW, RH);
-          if (!patchPixels) {
-            if (!ravenPatch.complete || !ravenPatch.naturalWidth) return null;
-            sourceCtx.drawImage(ravenPatch, 0, 0, RW, RH);
-            patchPixels = sourceCtx.getImageData(0, 0, RW, RH).data;
-            sourceCtx.clearRect(0, 0, RW, RH);
-          }
-          sourceCtx.drawImage(v, RX, RY, RW, RH, 0, 0, RW, RH);
-          const image = sourceCtx.getImageData(0, 0, RW, RH), d = image.data;
-          const count = RW * RH, alpha = new Float32Array(count);
-          for (let k = 0; k < count; k++) {
-            const q = k * 4;
-            const lc = (d[q] + d[q + 1] + d[q + 2]) / 3;
-            const lb = (patchPixels[q] + patchPixels[q + 1] + patchPixels[q + 2]) / 3;
-            alpha[k] = Math.max(0, Math.min(1, ((lb - lc) / Math.max(1, lb - 14) - .12) / .76)) * patchPixels[q + 3] / 255;
-          }
-          const labels = new Int32Array(count), queue = new Int32Array(count);
-          let label = 0, best = 0, bestSize = 0;
-          for (let k = 0; k < count; k++) {
-            if (labels[k] || alpha[k] <= .45) continue;
-            label++;
-            let head = 0, tail = 0;
-            queue[tail++] = k; labels[k] = label;
-            while (head < tail) {
-              const p = queue[head++], x = p % RW, y = (p / RW) | 0;
-              for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-                const xx = x + dx, yy = y + dy;
-                if (xx < 0 || xx >= RW || yy < 0 || yy >= RH) continue;
-                const n = yy * RW + xx;
-                if (!labels[n] && alpha[n] > .45) { labels[n] = label; queue[tail++] = n; }
-              }
-            }
-            if (tail > bestSize) { bestSize = tail; best = label; }
-          }
-          if (!best) return null;
-          const keep = new Uint8Array(count);
-          for (let k = 0; k < count; k++) {
-            if (labels[k] !== best) continue;
-            const x = k % RW, y = (k / RW) | 0;
-            for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
-              const xx = x + dx, yy = y + dy;
-              if (xx >= 0 && xx < RW && yy >= 0 && yy < RH) keep[yy * RW + xx] = 1;
-            }
-          }
-          for (let k = 0; k < count; k++) {
-            const q = k * 4;
-            d[q] = 16; d[q + 1] = 13; d[q + 2] = 14;
-            d[q + 3] = keep[k] ? Math.round(alpha[k] * 255) : 0;
-          }
-          const out = makeCanvas();
-          out.getContext("2d").putImageData(image, 0, 0);
-          return out;
-        } catch { return null; }
-      };
-
-      // Curva cúbica que conserva la velocidad al entrar y salir de las vueltas.
-      const curve = (a, b, va, vb, u, duration) => {
-        const u2 = u * u, u3 = u2 * u;
-        return (2 * u3 - 3 * u2 + 1) * a + (u3 - 2 * u2 + u) * duration * va
-          + (-2 * u3 + 3 * u2) * b + (u3 - u2) * duration * vb;
-      };
-
-      const paintRaven = () => {
-        const v = vids[active];
-        vids.forEach(video => {
-          const rate = flightPending && video.dataset.clip === "0" && video.currentTime >= 3.5 ? 1.65 : 1;
-          if (video.playbackRate !== rate) video.playbackRate = rate;
-        });
-        if (!raven || !ravenPatch || !flightPending) return;
-        if (!flightStart) {
-          if (current !== IDLE || transition || !shown || v.dataset.clip !== "1") return;
-          holdVideo(v);
-          departure = captureRaven(v);
-          if (!departure) { hideRaven(); finishEntrance(); return; }
-          flightStart = performance.now();
-        }
-        const t = (performance.now() - flightStart) / 1000;
-        const TAKE = .2, LOOP_A = 1.15, LOOP_B = 3.55, LAND = 4.4;
-
-        // Salida: el recorte cubre primero al cuervo original. El parche entra después.
-        // Llegada: se retira primero el parche y, unos cuadros después, el recorte.
-        if (t >= 4.62) {
-          hideRaven();
-          finishEntrance();
-          return;
-        }
-        if (t >= TAKE && t < 3.95 && heldVideo) releaseVideo();
-        if (!landing && t >= 3.95) {
-          holdVideo(v);
-          landing = captureRaven(v);
-          if (!landing) { hideRaven(); finishEntrance(); return; }
-        }
-        raven.style.opacity = "1";
-        ravenPatch.style.opacity = t >= .12 && t < 4.52 ? "1" : "0";
-
-        const art = ravenArt.getBoundingClientRect();
-        const patch = ravenPatch.getBoundingClientRect();
-        const base = patch.width / RW;
-        const px = 95, py = 125;
-        const home = {
-          x: patch.left + px * base,
-          y: patch.top + py * patch.height / RH,
-          s: base, r: 0, vx: 0, vy: 0
-        };
-        const vw = window.innerWidth, vh = window.innerHeight;
-        const mobile = vw <= 600;
-        const near = (mobile ? Math.min(vw * .44, vh * .24) : Math.min(285, vw * .21, vh * .32)) / 155;
-        const rx = mobile ? vw * .18 : Math.min(vw * .16, 235);
-        const ry = mobile ? 20 : Math.min(vh * .04, 36);
-        const cx = vw * .5;
-        // Las vueltas pasan por la parte alta e iluminada de la luna.
-        const cy = art.top + art.height * (mobile ? .235 : .215);
-        const omega = Math.PI * 4 / (LOOP_B - LOOP_A);
-        // Dos vueltas: desde el lado derecho sube y avanza hacia la izquierda.
-        const circle = th => ({
-          x: cx + rx * Math.cos(th),
-          y: cy - ry * Math.sin(th),
-          s: near * (.9 + .1 * (1 - Math.cos(th)) / 2),
-          r: Math.sin(th) * 8,
-          vx: -rx * Math.sin(th) * omega,
-          vy: -ry * Math.cos(th) * omega
-        });
-        const connect = (from, to, u, duration) => ({
-          x: curve(from.x, to.x, from.vx, to.vx, u, duration),
-          y: curve(from.y, to.y, from.vy, to.vy, u, duration),
-          s: lerp(from.s, to.s, ease(u)),
-          r: lerp(from.r, to.r, ease(u))
-        });
-        let p;
-        if (t < TAKE) p = home;
-        else if (t < LOOP_A) p = connect(home, circle(0), (t - TAKE) / (LOOP_A - TAKE), LOOP_A - TAKE);
-        else if (t < LOOP_B) p = circle((t - LOOP_A) * omega);
-        else if (t < LAND) p = connect(circle(Math.PI * 4), home, (t - LOOP_B) / (LAND - LOOP_B), LAND - LOOP_B);
-        else p = home;
-
-        const c = ravenCtx;
-        c.clearRect(0, 0, RW, RH);
-        // Una sola silueta nítida por cuadro, sin mezclar dos poses.
-        const sequence = [0, 1, 2, 1];
-        const spriteReady = ravenSprite && ravenSprite.complete && ravenSprite.naturalWidth;
-        if (t < TAKE + .1) c.drawImage(departure, 0, 0);
-        else if (t >= LAND - .15) c.drawImage(landing, 0, 0);
-        else if (spriteReady) {
-          const step = Math.floor((t - TAKE - .1) * 8);
-          c.drawImage(ravenSprite, sequence[step % 4] * RW, 0, RW, RH, 0, 0, RW, RH);
-        } else c.drawImage(departure, 0, 0);
-        // Borde muy sutil durante el vuelo para separar el cuervo del jinete negro.
-        const separation = t < TAKE || t >= LAND ? 0 : Math.min(ease((t - TAKE) / .35), ease((LAND - t) / .35));
-        raven.style.filter = separation > 0
-          ? "drop-shadow(0 0 0.6px rgba(220,215,205," + (.75 * separation).toFixed(3) + ")) drop-shadow(0 0 0.6px rgba(220,215,205," + (.55 * separation).toFixed(3) + "))"
-          : "none";
-        raven.style.transform = "translate(" + p.x.toFixed(2) + "px," + p.y.toFixed(2) + "px) rotate(" + p.r.toFixed(2)
-          + "deg) scale(" + p.s.toFixed(5) + ") translate(" + (-px) + "px," + (-py) + "px)";
-      };
-
-      return {
-        start() {
-          session++;
-          resetVideos();
-          hideRaven();
-          flightPending = true;
-          running = true; gesture = null; shown = false;
-          active = 0; current = 0; next = 1;
-          const front = vids[0];
-          load(front, 0);
-          rewind(front);
-          void front.offsetWidth;
-          vids.forEach(v => { v.style.transition = ""; });
-          front.play().catch(() => {});
-          raf = requestAnimationFrame(loop);
-        },
-        cancelRaven() { hideRaven(); },
-        stop() {
-          session++;
-          running = false;
-          hideRaven(false);
-          resetVideos();
-        },
-        react(kind = "rear") {
-          if (!running) return;
-          const v = vids[active];
-          const want = kind === "throw" ? THROW : GESTURE;
-          // Si ese gesto acaba de empezar o ya viene en camino, no se reinicia.
-          if (transition && transition.clip === want) return;
-          if (dip === "in") return;
-          if (!transition && shown && current === want && v.currentTime < 1.2) return;
-          if (current === INTRO && v.currentTime < v.duration - .5) return;
-          gesture = kind === "throw" ? "throw" : "rear";
-          tick();
-        }
-      };
-    })();
-
     const illustration = $(".mystic__illustration", mystic);
-    const parallax = $(".mystic__parallax", mystic);
     openers.forEach(o => {
       const preload = () => {
         if (illustration && illustration.loading !== "eager") illustration.loading = "eager";
@@ -2123,20 +1692,6 @@
       ["pointerenter", "pointerdown", "focus"].forEach(type => o.addEventListener(type, preload, { once: true, passive: true }));
       o.addEventListener("click", preload);
     });
-    if (canHover && !reduceMotion && parallax) {
-      mystic.addEventListener("pointermove", (e) => {
-        if (e.pointerType !== "mouse" || !mystic.open) return;
-        const x = (e.clientX / window.innerWidth - .5) * -10;
-        const y = (e.clientY / window.innerHeight - .5) * 6;
-        parallax.style.setProperty("--mystic-x", x.toFixed(2) + "px");
-        parallax.style.setProperty("--mystic-y", y.toFixed(2) + "px");
-      }, { passive: true });
-      mystic.addEventListener("pointerleave", () => {
-        parallax.style.setProperty("--mystic-x", "0px");
-        parallax.style.setProperty("--mystic-y", "0px");
-      });
-    }
-
     openers.forEach(o => o.addEventListener("click", () => openDeck(o)));
     $("#deck-close").addEventListener("click", closeDeck);
     mystic.addEventListener("cancel", e => { e.preventDefault(); closeDeck(); });
