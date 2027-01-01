@@ -978,15 +978,15 @@ html.deck-open, body.deck-open { overflow: hidden; overscroll-behavior: none; }
 .mystic, .mystic:focus, .mystic:focus-visible {
   position: fixed; inset: 0; width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none;
   margin: 0; padding: 0; border: 0; outline: 0; border-radius: 0; box-shadow: none;
-  background: #070606; color: var(--ink); overflow: hidden;
+  background: #080605; color: var(--ink); overflow: hidden;
 }
 .mystic:not([open]) { display: none; }
 .mystic[open] { display: block; }
-.mystic::backdrop { background: #070606; }
+.mystic::backdrop { background: #080605; }
 .mystic__scene {
   position: relative; width: 100%; height: 100%; overflow-x: hidden; overflow-y: auto;
   overscroll-behavior: contain; border: 0; outline: 0; border-radius: 0; box-shadow: none;
-  background: #070606; scrollbar-width: none; isolation: isolate;
+  background: #080605; scrollbar-width: none; isolation: isolate;
 }
 .mystic__scene::-webkit-scrollbar { display: none; }
 .mystic__close {
@@ -999,7 +999,7 @@ html.deck-open, body.deck-open { overflow: hidden; overscroll-behavior: none; }
 .mystic__camera { position: relative; min-height: 100%; display: flex; flex-direction: column; justify-content: flex-end; }
 .mystic__room {
   --art-w: min(100vw, 177.78dvh);
-  position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: #070606;
+  position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: #080605;
 }
 .mystic__parallax {
   position: absolute; inset: 0;
@@ -1039,7 +1039,7 @@ html.deck-open, body.deck-open { overflow: hidden; overscroll-behavior: none; }
 .mystic[open] .mystic__video { animation: mystic-breathe 12s ease-in-out infinite alternate; }
 .mystic[open].is-retrying .mystic__video { animation: mystic-witch-glow 1.5s ease-in-out both; }
 
-.mystic__glow { position: absolute; z-index: 3; pointer-events: none; width: 28%; height: 65%; top: 5%; mix-blend-mode: screen; }
+.mystic__glow { display: none; position: absolute; z-index: 3; pointer-events: none; width: 28%; height: 65%; top: 5%; mix-blend-mode: screen; }
 .mystic__glow--left { left: -7%; background: radial-gradient(ellipse at 45% 45%, rgba(255,169,65,.30), rgba(255,140,40,.10) 42%, transparent 70%); }
 .mystic__glow--right { right: -8%; top: 15%; background: radial-gradient(ellipse at 55% 48%, rgba(255,169,65,.30), rgba(255,140,40,.10) 42%, transparent 70%); }
 .mystic[open] .mystic__glow--left { animation: mystic-candlelight 3.7s ease-in-out infinite; }
@@ -1283,8 +1283,8 @@ span.deck-card__retry:first-child { font: 400 clamp(2rem,5vw,3.6rem)/1 var(--f-t
     -webkit-mask-image: none; mask-image: none;
   }
   .mystic__parallax {
-    -webkit-mask-image: linear-gradient(90deg, #000, #000);
-    mask-image: linear-gradient(90deg, #000, #000);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
   }
   .mystic__illustration, .mystic__art-camera .mystic__illustration, .mystic__video {
     -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 7%, #000 65%, rgba(0,0,0,.6) 79%, transparent 100%);

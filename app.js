@@ -1797,9 +1797,8 @@
     /* Loop permanente del jinete y el cuervo: el siguiente movimiento empieza
        antes de que termine el actual y ambos se funden mientras siguen en movimiento. */
     const witchLoop = (() => {
-      const CLIPS = [1, 2, 3].map(n => "assets/jinete-idle-" + n + ".mp4?v=20261231b");
-      CLIPS.push("assets/jinete-lanza.mp4?v=20261231b");
-      const LOOP = 3, GESTURE = 2, THROW = 3;
+      const CLIPS = ["assets/jinete-entrada.mp4?v=20261231c", "assets/jinete-espera.mp4?v=20261231c"];
+      const INTRO = 0, IDLE = 1, LOOP = 1, GESTURE = 0, THROW = 0;
       // El cruce del loop cae cerca del final, cuando ambos clips vuelven a la pose base.
       const LEAD = .5, LOOP_FADE = 360, GESTURE_FADE = 600, RETURN_FADE = 700;
       const vids = $$(".mystic__video", mystic);
@@ -1888,7 +1887,7 @@
         const tr = { prev, inc, clip, duration, phase: "waiting", playing: false, base: inc.currentTime, started: 0 };
         transition = tr;
         current = clip;
-        next = clip === THROW ? 0 : (clip + 1) % LOOP;
+        next = IDLE;
         const mine = session;
         inc.play().then(() => {
           if (running && mine === session && transition === tr) tr.playing = true;
@@ -1897,7 +1896,7 @@
           inc.pause();
           transition = null;
           current = Number(prev.dataset.clip);
-          next = clip === THROW ? 0 : clip;
+          next = IDLE;
           if (dip === "hold") { dip = null; setVeil(0, 400); }
         });
       };
@@ -1907,7 +1906,7 @@
         gesture = null;
         // Si la pose actual no coincide con la base, se cruza bajo un velo de niebla.
         const v = vids[active];
-        const nearBase = current !== THROW && Number.isFinite(v.duration) && v.currentTime >= v.duration - LEAD - .15;
+        const nearBase = current !== INTRO && Number.isFinite(v.duration) && v.currentTime >= v.duration - LEAD - .15;
         if (!nearBase && veil) {
           dip = "in";
           setVeil(.94, 280);
@@ -1953,16 +1952,12 @@
           const v = vids[active];
           if (gesture) {
             startGesture();
-          } else if (current === THROW && Number.isFinite(v.duration) && v.duration > 0 && v.currentTime >= v.duration - .42) {
-            dip = "hold";
-            setVeil(.92, 280);
-            begin(0, RETURN_FADE);
-          } else if (current !== THROW && Number.isFinite(v.duration) && v.duration > 0 && v.currentTime >= v.duration - LEAD) {
+          } else if (current === INTRO && Number.isFinite(v.duration) && v.duration > 0 && v.currentTime >= v.duration - .42) {
+            begin(IDLE, RETURN_FADE);
+          } else if (current !== INTRO && Number.isFinite(v.duration) && v.duration > 0 && v.currentTime >= v.duration - LEAD) {
             begin(next, LOOP_FADE);
-          } else if (current === THROW && v.ended) {
-            dip = "hold";
-            setVeil(.92, 200);
-            begin(0, RETURN_FADE);
+          } else if (current === INTRO && v.ended) {
+            begin(IDLE, RETURN_FADE);
           }
         }
       };
@@ -1980,7 +1975,7 @@
         // Solo como respaldo si el navegador retrasó el cambio anticipado.
         v.addEventListener("ended", () => {
           if (running && shown && v === vids[active] && !transition && dip !== "in") {
-            if (current === THROW) { dip = "hold"; setVeil(.92, 200); begin(0, RETURN_FADE); }
+            if (current === INTRO) { begin(IDLE, RETURN_FADE); }
             else begin(gesture ? gestureClip() : next, LOOP_FADE);
           }
         });
@@ -2016,8 +2011,7 @@
           if (transition && transition.clip === want) return;
           if (dip === "in") return;
           if (!transition && shown && current === want && v.currentTime < 1.2) return;
-          if (current === THROW && want === THROW) return;
-          if (current === THROW && want !== THROW && v.currentTime < v.duration - .5) return;
+          if (current === INTRO && v.currentTime < v.duration - .5) return;
           gesture = kind === "throw" ? "throw" : "rear";
           tick();
         }
