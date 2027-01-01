@@ -1364,43 +1364,25 @@ span.deck-card__retry:first-child { font: 400 clamp(2rem,5vw,3.6rem)/1 var(--f-t
   .hero { padding-bottom: calc(8rem + env(safe-area-inset-bottom)); }
 }
 
-/* Oráculo del jinete: panel de pergamino antes de la baraja */
-.oracle[hidden] { display: none; }
-.oracle {
-  max-width: 560px; margin: 0 auto; padding: 1.1rem 1.2rem 1rem; text-align: center;
-  color: #2a1a12; background: var(--parchment); border: 1px solid rgba(74, 40, 27, .35); border-radius: 14px;
-  box-shadow: 0 10px 30px -18px rgba(0, 0, 0, .8);
+/* Cuervo en silueta: vuelo superpuesto; un parche temporal oculta el cuervo del loop. */
+.mystic__raven-patch {
+  position: absolute; left: 61.09375%; top: 8.055556%; width: 14.84375%; height: 32.083333%;
+  max-width: none; z-index: 3; pointer-events: none; opacity: 0;
+  transform-origin: -7.3684% -25.1082%;
 }
-.oracle__step { margin: 0 0 .45rem; font: 500 .64rem/1.2 var(--f-mono); letter-spacing: .18em; text-transform: uppercase; color: var(--espresso); opacity: .8; }
-.oracle__q { margin: 0 0 .9rem; font-family: var(--f-accent); font-style: italic; font-size: clamp(1.25rem, 3vw, 1.6rem); line-height: 1.25; color: #2a1a12; }
-.oracle__opts { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem; }
-.oracle__opt {
-  min-height: 48px; padding: .6rem .8rem; border-radius: 10px; cursor: pointer;
-  border: 1px solid rgba(74, 40, 27, .35); background: rgba(255, 250, 238, .45); color: #2a1a12;
-  font: 500 .82rem/1.25 var(--f-mono); letter-spacing: .04em;
+.mystic[open] .mystic__raven-patch { animation: mystic-breathe 12s ease-in-out infinite alternate; }
+.mystic[open].is-retrying .mystic__raven-patch { animation: mystic-witch-glow 1.5s ease-in-out both; }
+.mystic__raven {
+  position: fixed; left: 0; top: 0; width: 190px; height: 231px; max-width: none;
+  z-index: 20; pointer-events: none; opacity: 0;
+  transform-origin: 0 0; will-change: transform;
 }
-.oracle__opt:hover, .oracle__opt:focus-visible { border-color: var(--espresso); background: rgba(255, 250, 238, .8); }
-.oracle__link { margin-top: .7rem; background: none; border: 0; color: var(--espresso); text-decoration: underline; cursor: pointer; font-size: .88rem; }
-.oracle__card { display: grid; grid-template-columns: 120px 1fr; gap: .9rem; align-items: start; text-align: left; }
-.oracle__img { display: block; width: 100%; height: auto; border-radius: 8px; }
-.oracle__name { margin: 0; font-family: var(--f-title); font-size: 1.45rem; color: #2a1a12; }
-.oracle__meta { margin: .2rem 0 .5rem; font: 400 .68rem/1.4 var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--espresso); }
-.oracle .notes li { color: #2a1a12; border-color: rgba(74, 40, 27, .25); background: rgba(255, 250, 238, .4); }
-.oracle__sizes { margin: .55rem 0; font-size: .9rem; color: #2a1a12; }
-.oracle__fmts { margin: 0 0 .6rem; }
-.oracle .btn { margin-top: .2rem; }
-.oracle__actions { display: flex; flex-wrap: wrap; gap: .6rem 1rem; justify-content: center; align-items: center; margin-top: .9rem; }
-.oracle__actions .oracle__link { margin-top: 0; }
-.oracle .btn--ghost { color: #2a1a12; border-color: rgba(74, 40, 27, .45); background: rgba(255, 250, 238, .35); }
-.mystic.is-oracle .mystic__sub,
-.mystic.is-oracle #deck-cards,
-.mystic.is-oracle #deck-shuffle-row,
-.mystic.is-oracle #deck-form,
-.mystic.is-oracle #deck-retry,
-.mystic.is-oracle #deck-second,
-.mystic.is-oracle #deck-result { display: none; }
-@media (max-width: 600px) {
-  .oracle { padding: .9rem .75rem .8rem; }
-  .oracle__opts { grid-template-columns: 1fr; }
-  .oracle__card { grid-template-columns: 84px 1fr; gap: .7rem; }
+.mystic.is-raven-intro .mystic__table { animation: none; opacity: 0; visibility: hidden; }
+.mystic.is-deck-arriving .mystic__table { animation: mystic-deck-arrive .65s ease-out both; }
+@keyframes mystic-deck-arrive {
+  from { opacity: 0; transform: translate3d(0,24px,0); }
+  to { opacity: 1; transform: translate3d(0,0,0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mystic__raven, .mystic__raven-patch { display: none; }
 }

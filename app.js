@@ -1347,6 +1347,7 @@
         if (previous) { if (!won) showDeck(previous, false); return; }
         stopDealing();
         selected = i;
+        witchLoop.cancelRaven();
         witchLoop.react("throw");
         box.classList.add("has-selection");
         shuffleRow.hidden = true;
@@ -1602,138 +1603,6 @@
       retryTimers.push(setTimeout(finishRetry, 1500));
     });
 
-    /* Oráculo del jinete: 3 preguntas antes de la baraja y un café recomendado del catálogo. */
-    const oracle = (() => {
-      const el = $("#oracle");
-      if (!el) return { active: () => false, show() {}, hide() {} };
-      const QUESTIONS = [
-        { k: "metodo", q: "Dime, viajero: ¿cómo preparas tu café?", o: [
-          ["espresso", "Espresso o moka"], ["filtro", "Filtro, V60 o Chemex"], ["prensa", "Prensa francesa"], ["nose", "Aún no sé"]] },
-        { k: "sabor", q: "¿Qué sabor buscas en tu taza?", o: [
-          ["frutal", "Frutal o floral"], ["chocolate", "Chocolate o caramelo"], ["intenso", "Intenso"]] },
-        { k: "momento", q: "¿Para qué momento del día lo quieres?", o: [
-          ["manana", "Mañana"], ["tarde", "Tarde"], ["noche", "Noche"]] },
-      ];
-      const FLAVOR = {
-        frutal: ["frutal", "floral", "citric", "jazmin", "flor", "naranja", "mandarina", "pina", "damasco", "berries", "maracuya", "durazno", "limon", "frutilla", "manzana", "cereza", "uva", "eucalipto"],
-        chocolate: ["chocolate", "caramelo", "nuez", "panela", "frutos secos", "dulce de leche", "toffee"],
-        intenso: ["intenso", "cacao amargo", "cuerpo", "oscuro"],
-      };
-      let step = 0, ans = {}, ranked = [], pick = 0, fmt = 0, active = false;
-
-      const isCoffee = (p) => /^(origen|descafeinado)$/.test(norm(p.categoria));
-      const inStock = (p) => p.formatos.some((f) => f.stock > 0);
-      const isDecaf = (p) => /descafeinado/.test(norm(p.categoria + " " + p.nombre));
-      function score(p) {
-        const text = norm([p.notas.join(" "), p.proceso, p.tueste, p.descripcion, p.variedad].join(" "));
-        const flavorText = text.replace(/frutos secos/g, " ");
-        let s = 0;
-        const words = FLAVOR[ans.sabor] || [];
-        s += words.filter((w) => (w === "frutos secos" ? text : flavorText).includes(w)).length * 3;
-        if (ans.sabor === "intenso" && /natural/.test(norm(p.proceso))) s += 1;
-        const proc = norm(p.proceso + " " + p.tueste + " " + p.variedad);
-        if (ans.metodo === "filtro" && /lavado|honey|geisha|claro|ligero/.test(proc)) s += 2;
-        if (ans.metodo === "espresso" && /natural|oscuro/.test(proc)) s += 2;
-        if (ans.metodo === "prensa" && /natural/.test(proc)) s += 1;
-        if (ans.momento === "noche" && isDecaf(p)) s += 4;
-        if (ans.momento !== "noche" && isDecaf(p)) s -= 2;
-        return s;
-      }
-      function rank() {
-        const pool = PRODUCTS.filter((p) => isCoffee(p) && inStock(p));
-        ranked = pool.map((p, i) => ({ p, s: score(p), i })).sort((a, b) => b.s - a.s || a.i - b.i).map((x) => x.p);
-        pick = 0;
-      }
-      const firstStock = (p) => { const i = p.formatos.findIndex((f) => f.stock > 0); return i < 0 ? 0 : i; };
-      function grind(f) {
-        const want = { espresso: "Molido espresso", filtro: "Molido filtro", prensa: "Molido prensa francesa" }[ans.metodo];
-        return want && f.moliendas.includes(want) ? want : (f.moliendas.includes("Grano") ? "Grano" : f.moliendas[0]);
-      }
-      function focusFirst() {
-        const b = $("button", el);
-        if (b && !mystic.classList.contains("is-entering")) b.focus({ preventScroll: true });
-      }
-      function renderQuestion() {
-        const q = QUESTIONS[step];
-        el.innerHTML = `<p class="oracle__step">El oráculo del jinete · ${step + 1} de ${QUESTIONS.length}</p>
-          <p class="oracle__q" id="oracle-q">${esc(q.q)}</p>
-          <div class="oracle__opts" role="group" aria-labelledby="oracle-q">${q.o.map((o) => `<button type="button" class="oracle__opt" data-oracle="ans" data-v="${o[0]}">${esc(o[1])}</button>`).join("")}</div>
-          ${step > 0 ? `<button type="button" class="oracle__link" data-oracle="back">Volver</button>` : ""}`;
-        focusFirst();
-      }
-      function renderResult() {
-        if (!ranked.length) {
-          el.innerHTML = `<p class="oracle__step">El oráculo del jinete</p>
-            <p class="oracle__q">La niebla aún no muestra un café con stock. Mientras tanto, elige tu carta.</p>
-            <button type="button" class="btn btn--primary" data-oracle="deck">Ahora elige tu carta</button>`;
-          focusFirst();
-          return;
-        }
-        const p = ranked[pick];
-        if (!p.formatos[fmt] || p.formatos[fmt].stock <= 0) fmt = firstStock(p);
-        const f = p.formatos[fmt];
-        const sizes = p.formatos.map((fo) => `${esc(fo.formato)} ${clp(fo.precio)}${fo.stock <= 0 ? " (sin stock)" : ""}`).join(" · ");
-        el.innerHTML = `<p class="oracle__step">${pick === 0 ? "El jinete te recomienda" : "Otra opción para ti"}</p>
-          <div class="oracle__card">
-            ${p.imagen ? `<img class="oracle__img" src="${esc(p.imagen)}" alt="Etiqueta de ${esc(p.nombre)}" width="520" height="800" decoding="async">` : ""}
-            <div class="oracle__info">
-              <h3 class="oracle__name">${esc(p.nombre)}</h3>
-              <p class="oracle__meta">${esc(p.origen || "")}${p.proceso ? ` · ${esc(p.proceso)}` : ""}</p>
-              ${p.notas.length ? `<ul class="notes" aria-label="Notas de sabor">${p.notas.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
-              <p class="oracle__sizes">${sizes}</p>
-              ${p.formatos.filter((fo) => fo.stock > 0).length > 1 ? `<div class="seg oracle__fmts" role="group" aria-label="Formato">${p.formatos.map((fo, i) => `<button type="button" data-oracle="fmt" data-i="${i}" aria-pressed="${i === fmt}" ${fo.stock <= 0 ? "disabled" : ""}>${esc(fo.formato)}</button>`).join("")}</div>` : ""}
-              <button type="button" class="btn btn--primary" data-oracle="add">Agregar al carrito · ${esc(f.formato)} · ${clp(f.precio)}</button>
-            </div>
-          </div>
-          <div class="oracle__actions">
-            ${ranked.length > 1 ? `<button type="button" class="oracle__link" data-oracle="other">${pick === 0 ? "Ver otro" : "Ver la recomendación"}</button>` : ""}
-            <button type="button" class="btn btn--ghost" data-oracle="deck">Ahora elige tu carta</button>
-          </div>`;
-        focusFirst();
-      }
-      function render() { if (step < QUESTIONS.length) renderQuestion(); else renderResult(); }
-
-      el.addEventListener("click", (e) => {
-        const b = e.target.closest("[data-oracle]");
-        if (!b) return;
-        const act = b.dataset.oracle;
-        if (act === "ans") {
-          ans[QUESTIONS[step].k] = b.dataset.v;
-          step++;
-          if (step >= QUESTIONS.length) rank();
-          render();
-        } else if (act === "back") {
-          step = Math.max(0, step - 1); render();
-        } else if (act === "fmt") {
-          fmt = Number(b.dataset.i); renderResult();
-        } else if (act === "other") {
-          pick = pick === 0 ? 1 : 0; fmt = firstStock(ranked[pick]); renderResult();
-        } else if (act === "add") {
-          const p = ranked[pick], f = p && p.formatos[fmt];
-          if (p && f) addToCart(p, f, grind(f));
-        } else if (act === "deck") {
-          hide();
-          mystic.classList.remove("is-compact");
-          if (!won && selected < 0 && !retryPending) deal();
-          const first = $(".deck-card", box);
-          first?.focus({ preventScroll: true });
-        }
-      });
-
-      function show() {
-        active = true; step = 0; ans = {}; ranked = []; pick = 0; fmt = 0;
-        mystic.classList.add("is-oracle");
-        el.hidden = false;
-        render();
-      }
-      function hide() {
-        active = false;
-        mystic.classList.remove("is-oracle");
-        el.hidden = true;
-      }
-      return { active: () => active, show, hide };
-    })();
-
     let previousPadding = "";
     function openDeck(trigger) {
       if (mystic.open) return;
@@ -1752,16 +1621,28 @@
       game.inert = !reduceMotion;
       mystic.showModal();
       witchLoop.start();
-      if (!previous && !won && selected < 0 && !retryPending) oracle.show(); else oracle.hide();
       openers.forEach(o => o.setAttribute("aria-expanded", "true"));
       $("#deck-close").focus({ preventScroll: true });
       if (!reduceMotion) {
-        introTimer = setTimeout(() => {
-          mystic.classList.remove("is-entering");
-          game.inert = false;
-          box.classList.remove("is-waiting");
-          if (!oracle.active() && !won && selected < 0 && !retryPending) deal();
-        }, 3200);
+        const waitForRaven = !won && selected < 0 && !retryPending;
+        mystic.classList.toggle("is-raven-intro", waitForRaven);
+        mystic.classList.remove("is-deck-arriving");
+        if (waitForRaven) {
+          // Respaldo por si el video no puede reproducirse.
+          introTimer = setTimeout(() => {
+            mystic.classList.remove("is-entering");
+            mystic.classList.remove("is-raven-intro");
+            game.inert = false;
+            box.classList.remove("is-waiting");
+            if (!won && selected < 0 && !retryPending) deal();
+          }, 16000);
+        } else {
+          introTimer = setTimeout(() => {
+            mystic.classList.remove("is-entering");
+            game.inert = false;
+            box.classList.remove("is-waiting");
+          }, 3200);
+        }
       } else {
         box.classList.remove("is-waiting");
         if (retryPending && !retryReady) {
@@ -1775,9 +1656,8 @@
     function closeDeck() {
       if (!mystic.open) return;
       witchLoop.stop();
-      oracle.hide();
       clearTimeout(introTimer);
-      mystic.classList.remove("is-entering");
+      mystic.classList.remove("is-entering", "is-raven-intro", "is-deck-arriving");
       game.inert = false;
       if (mystic.classList.contains("is-retrying")) finishRetry();
       stopDealing();
@@ -1797,14 +1677,14 @@
     /* Loop permanente del jinete y el cuervo: el siguiente movimiento empieza
        antes de que termine el actual y ambos se funden mientras siguen en movimiento. */
     const witchLoop = (() => {
-      const CLIPS = ["assets/jinete-entrada.mp4?v=20261231c", "assets/jinete-espera.mp4?v=20261231c"];
+      const CLIPS = ["assets/jinete-entrada.mp4?v=20261231d", "assets/jinete-espera.mp4?v=20261231d"];
       const INTRO = 0, IDLE = 1, LOOP = 1, GESTURE = 0, THROW = 0;
       // El cruce del loop cae cerca del final, cuando ambos clips vuelven a la pose base.
       const LEAD = .5, LOOP_FADE = 360, GESTURE_FADE = 600, RETURN_FADE = 700;
       const vids = $$(".mystic__video", mystic);
       const mist = $(".mystic__mist--2", mystic);
       const veil = $(".mystic__seamfog", mystic);
-      const noop = { start() {}, stop() {}, react() {} };
+      const noop = { start() {}, stop() {}, react() {}, cancelRaven() {} };
       if (vids.length !== 2 || reduceMotion) return noop;
       let active = 0, current = 0, next = 1, running = false, gesture = null;
       let transition = null, raf = 0, session = 0, shown = false, mistWave = null;
@@ -1881,6 +1761,10 @@
       };
       const begin = (clip, duration = LOOP_FADE) => {
         if (!running || transition) return;
+        if (clip === INTRO) {
+          hideRaven();
+          flightPending = nextFlight;
+        }
         const prev = vids[active], inc = vids[1 - active];
         load(inc, clip);
         rewind(inc);
@@ -1903,6 +1787,8 @@
       const gestureClip = () => gesture === "throw" ? THROW : GESTURE;
       const startGesture = () => {
         const clip = gestureClip();
+        nextFlight = gesture === "rear";
+        hideRaven();
         gesture = null;
         // Si la pose actual no coincide con la base, se cruza bajo un velo de niebla.
         const v = vids[active];
@@ -1964,6 +1850,7 @@
       const loop = () => {
         if (!running) return;
         tick();
+        paintRaven();
         raf = requestAnimationFrame(loop);
       };
 
@@ -1984,10 +1871,217 @@
         });
       });
 
+      /* Cuervo superpuesto: se recorta del cuadro actual para que la salida y
+         el regreso coincidan exactamente con el cuervo del video. */
+      const ravenPatch = $(".mystic__raven-patch", mystic);
+      const raven = $(".mystic__raven", mystic);
+      const ravenSprite = $(".mystic__raven-sprite", mystic);
+      const ravenArt = $(".mystic__art-camera", mystic);
+      const RW = 190, RH = 231, RX = 782, RY = 58;
+      let flightPending = false, flightStart = 0, nextFlight = false;
+      let heldVideo = null, departure = null, landing = null, patchPixels = null;
+      const ease = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const makeCanvas = () => { const c = document.createElement("canvas"); c.width = RW; c.height = RH; return c; };
+      const ravenCtx = raven ? raven.getContext("2d") : null;
+      const sourceCanvas = makeCanvas();
+      const sourceCtx = sourceCanvas.getContext("2d", { willReadFrequently: true });
+
+      const releaseVideo = (resume = true) => {
+        const held = heldVideo;
+        heldVideo = null;
+        if (held && resume && running) held.play().catch(() => {});
+      };
+      const holdVideo = v => {
+        if (heldVideo === v) return;
+        releaseVideo();
+        heldVideo = v;
+        v.pause();
+      };
+      const hideRaven = (resume = true) => {
+        flightPending = false;
+        flightStart = 0;
+        departure = null;
+        landing = null;
+        if (raven) raven.style.opacity = "0";
+        if (ravenPatch) ravenPatch.style.opacity = "0";
+        releaseVideo(resume);
+      };
+      const finishEntrance = () => {
+        if (!mystic.open || !mystic.classList.contains("is-entering")) return;
+        clearTimeout(introTimer);
+        mystic.classList.remove("is-entering");
+        if (mystic.classList.contains("is-raven-intro")) {
+          mystic.classList.remove("is-raven-intro");
+          mystic.classList.add("is-deck-arriving");
+        }
+        game.inert = false;
+        box.classList.remove("is-waiting");
+        if (!won && selected < 0 && !retryPending) deal();
+      };
+      const captureRaven = v => {
+        try {
+          sourceCtx.clearRect(0, 0, RW, RH);
+          if (!patchPixels) {
+            if (!ravenPatch.complete || !ravenPatch.naturalWidth) return null;
+            sourceCtx.drawImage(ravenPatch, 0, 0, RW, RH);
+            patchPixels = sourceCtx.getImageData(0, 0, RW, RH).data;
+            sourceCtx.clearRect(0, 0, RW, RH);
+          }
+          sourceCtx.drawImage(v, RX, RY, RW, RH, 0, 0, RW, RH);
+          const image = sourceCtx.getImageData(0, 0, RW, RH), d = image.data;
+          const count = RW * RH, alpha = new Float32Array(count);
+          for (let k = 0; k < count; k++) {
+            const q = k * 4;
+            const lc = (d[q] + d[q + 1] + d[q + 2]) / 3;
+            const lb = (patchPixels[q] + patchPixels[q + 1] + patchPixels[q + 2]) / 3;
+            alpha[k] = Math.max(0, Math.min(1, ((lb - lc) / Math.max(1, lb - 14) - .12) / .76)) * patchPixels[q + 3] / 255;
+          }
+          const labels = new Int32Array(count), queue = new Int32Array(count);
+          let label = 0, best = 0, bestSize = 0;
+          for (let k = 0; k < count; k++) {
+            if (labels[k] || alpha[k] <= .45) continue;
+            label++;
+            let head = 0, tail = 0;
+            queue[tail++] = k; labels[k] = label;
+            while (head < tail) {
+              const p = queue[head++], x = p % RW, y = (p / RW) | 0;
+              for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+                const xx = x + dx, yy = y + dy;
+                if (xx < 0 || xx >= RW || yy < 0 || yy >= RH) continue;
+                const n = yy * RW + xx;
+                if (!labels[n] && alpha[n] > .45) { labels[n] = label; queue[tail++] = n; }
+              }
+            }
+            if (tail > bestSize) { bestSize = tail; best = label; }
+          }
+          if (!best) return null;
+          const keep = new Uint8Array(count);
+          for (let k = 0; k < count; k++) {
+            if (labels[k] !== best) continue;
+            const x = k % RW, y = (k / RW) | 0;
+            for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+              const xx = x + dx, yy = y + dy;
+              if (xx >= 0 && xx < RW && yy >= 0 && yy < RH) keep[yy * RW + xx] = 1;
+            }
+          }
+          for (let k = 0; k < count; k++) {
+            const q = k * 4;
+            d[q] = 16; d[q + 1] = 13; d[q + 2] = 14;
+            d[q + 3] = keep[k] ? Math.round(alpha[k] * 255) : 0;
+          }
+          const out = makeCanvas();
+          out.getContext("2d").putImageData(image, 0, 0);
+          return out;
+        } catch { return null; }
+      };
+
+      // Curva cúbica que conserva la velocidad al entrar y salir de las vueltas.
+      const curve = (a, b, va, vb, u, duration) => {
+        const u2 = u * u, u3 = u2 * u;
+        return (2 * u3 - 3 * u2 + 1) * a + (u3 - 2 * u2 + u) * duration * va
+          + (-2 * u3 + 3 * u2) * b + (u3 - u2) * duration * vb;
+      };
+
+      const paintRaven = () => {
+        const v = vids[active];
+        vids.forEach(video => {
+          const rate = flightPending && video.dataset.clip === "0" && video.currentTime >= 3.5 ? 1.65 : 1;
+          if (video.playbackRate !== rate) video.playbackRate = rate;
+        });
+        if (!raven || !ravenPatch || !flightPending) return;
+        if (!flightStart) {
+          if (current !== IDLE || transition || !shown || v.dataset.clip !== "1") return;
+          holdVideo(v);
+          departure = captureRaven(v);
+          if (!departure) { hideRaven(); finishEntrance(); return; }
+          flightStart = performance.now();
+        }
+        const t = (performance.now() - flightStart) / 1000;
+        const TAKE = .2, LOOP_A = 1.15, LOOP_B = 3.55, LAND = 4.4;
+
+        // Salida: el recorte cubre primero al cuervo original. El parche entra después.
+        // Llegada: se retira primero el parche y, unos cuadros después, el recorte.
+        if (t >= 4.62) {
+          hideRaven();
+          finishEntrance();
+          return;
+        }
+        if (t >= TAKE && t < 3.95 && heldVideo) releaseVideo();
+        if (!landing && t >= 3.95) {
+          holdVideo(v);
+          landing = captureRaven(v);
+          if (!landing) { hideRaven(); finishEntrance(); return; }
+        }
+        raven.style.opacity = "1";
+        ravenPatch.style.opacity = t >= .12 && t < 4.52 ? "1" : "0";
+
+        const art = ravenArt.getBoundingClientRect();
+        const patch = ravenPatch.getBoundingClientRect();
+        const base = patch.width / RW;
+        const px = 95, py = 125;
+        const home = {
+          x: patch.left + px * base,
+          y: patch.top + py * patch.height / RH,
+          s: base, r: 0, vx: 0, vy: 0
+        };
+        const vw = window.innerWidth, vh = window.innerHeight;
+        const mobile = vw <= 600;
+        const near = (mobile ? Math.min(vw * .44, vh * .24) : Math.min(285, vw * .21, vh * .32)) / 155;
+        const rx = mobile ? vw * .18 : Math.min(vw * .16, 235);
+        const ry = mobile ? 20 : Math.min(vh * .04, 36);
+        const cx = vw * .5;
+        // Las vueltas pasan por la parte alta e iluminada de la luna.
+        const cy = art.top + art.height * (mobile ? .235 : .215);
+        const omega = Math.PI * 4 / (LOOP_B - LOOP_A);
+        // Dos vueltas: desde el lado derecho sube y avanza hacia la izquierda.
+        const circle = th => ({
+          x: cx + rx * Math.cos(th),
+          y: cy - ry * Math.sin(th),
+          s: near * (.9 + .1 * (1 - Math.cos(th)) / 2),
+          r: Math.sin(th) * 8,
+          vx: -rx * Math.sin(th) * omega,
+          vy: -ry * Math.cos(th) * omega
+        });
+        const connect = (from, to, u, duration) => ({
+          x: curve(from.x, to.x, from.vx, to.vx, u, duration),
+          y: curve(from.y, to.y, from.vy, to.vy, u, duration),
+          s: lerp(from.s, to.s, ease(u)),
+          r: lerp(from.r, to.r, ease(u))
+        });
+        let p;
+        if (t < TAKE) p = home;
+        else if (t < LOOP_A) p = connect(home, circle(0), (t - TAKE) / (LOOP_A - TAKE), LOOP_A - TAKE);
+        else if (t < LOOP_B) p = circle((t - LOOP_A) * omega);
+        else if (t < LAND) p = connect(circle(Math.PI * 4), home, (t - LOOP_B) / (LAND - LOOP_B), LAND - LOOP_B);
+        else p = home;
+
+        const c = ravenCtx;
+        c.clearRect(0, 0, RW, RH);
+        // Una sola silueta nítida por cuadro, sin mezclar dos poses.
+        const sequence = [0, 1, 2, 1];
+        const spriteReady = ravenSprite && ravenSprite.complete && ravenSprite.naturalWidth;
+        if (t < TAKE + .1) c.drawImage(departure, 0, 0);
+        else if (t >= LAND - .15) c.drawImage(landing, 0, 0);
+        else if (spriteReady) {
+          const step = Math.floor((t - TAKE - .1) * 8);
+          c.drawImage(ravenSprite, sequence[step % 4] * RW, 0, RW, RH, 0, 0, RW, RH);
+        } else c.drawImage(departure, 0, 0);
+        // Borde muy sutil durante el vuelo para separar el cuervo del jinete negro.
+        const separation = t < TAKE || t >= LAND ? 0 : Math.min(ease((t - TAKE) / .35), ease((LAND - t) / .35));
+        raven.style.filter = separation > 0
+          ? "drop-shadow(0 0 0.6px rgba(220,215,205," + (.75 * separation).toFixed(3) + ")) drop-shadow(0 0 0.6px rgba(220,215,205," + (.55 * separation).toFixed(3) + "))"
+          : "none";
+        raven.style.transform = "translate(" + p.x.toFixed(2) + "px," + p.y.toFixed(2) + "px) rotate(" + p.r.toFixed(2)
+          + "deg) scale(" + p.s.toFixed(5) + ") translate(" + (-px) + "px," + (-py) + "px)";
+      };
+
       return {
         start() {
           session++;
           resetVideos();
+          hideRaven();
+          flightPending = true;
           running = true; gesture = null; shown = false;
           active = 0; current = 0; next = 1;
           const front = vids[0];
@@ -1998,9 +2092,11 @@
           front.play().catch(() => {});
           raf = requestAnimationFrame(loop);
         },
+        cancelRaven() { hideRaven(); },
         stop() {
           session++;
           running = false;
+          hideRaven(false);
           resetVideos();
         },
         react(kind = "rear") {
