@@ -886,7 +886,7 @@ html.deck-open, body.deck-open { overflow: hidden; overscroll-behavior: none; }
 }
 .mystic__fog {
   position: absolute; left: -28%; width: 156%; display: block;
-  background: url("assets/baraja-bosque-niebla.webp?v=20270101g") center / 100% 100% no-repeat;
+  background: url("assets/baraja-bosque-niebla.webp?v=20270102a") center / 100% 100% no-repeat;
   opacity: .55; filter: blur(3px); will-change: transform;
 }
 .mystic__fog--1 {
@@ -913,7 +913,7 @@ html.deck-open, body.deck-open { overflow: hidden; overscroll-behavior: none; }
 }
 .mystic__raven {
   display: block; width: 100%; height: 100%;
-  background: url("assets/baraja-cuervo-sprite.webp?v=20270101g") 0 0 / 600% 400% no-repeat;
+  background: url("assets/baraja-cuervo-sprite.webp?v=20270102a") 0 0 / 600% 400% no-repeat;
   animation: bosque-raven-flap 2s steps(1, end) infinite, bosque-raven-bob 3.4s ease-in-out infinite;
 }
 .mystic__flight--1 { top: 9%; width: 15cqw; animation-delay: -1.6s; }

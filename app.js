@@ -1289,6 +1289,15 @@
       }
     }
     shuffleDeck();
+    // El premio depende solo del correo: el mismo correo recibe siempre la misma carta, en cualquier navegador.
+    function destino(correo) {
+      const s = (secondRound ? "2:" : "1:") + correo;
+      let h = 2166136261;
+      for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+      const v = deck.slice().sort((x, y) => x - y)[(h >>> 0) % deck.length];
+      const j = deck.indexOf(v);
+      [deck[selected], deck[j]] = [deck[j], deck[selected]];
+    }
     function savedDeck() {
       const d = readLS(KEY);
       return d && Number.isInteger(d.carta) && d.carta >= 0 && d.carta < RETRY + 1 && typeof d.premio === "string" && typeof d.codigo === "string" ? d : null;
@@ -1467,6 +1476,7 @@
         input.setAttribute("aria-invalid", "true"); input.focus(); return;
       }
       $("#deck-email-err").textContent = ""; input.setAttribute("aria-invalid", "false");
+      destino(correo);
       if (!secondRound && deck[selected] === RETRY) {
         retryEmail = correo;
         retryPending = true;
@@ -1509,6 +1519,7 @@
       if (won || selected < 0) return;
       const previous = savedDeck();
       if (previous) { showDeck(previous, false); return; }
+      if (secondRound) destino(correo);
       const p = BARAJA_PREMIOS[deck[selected]];
       if (!p) return;
       const d = { carta: selected, premio: p.premio, codigo: p.codigo, cartas: deck.length };
